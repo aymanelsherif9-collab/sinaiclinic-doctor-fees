@@ -79,6 +79,17 @@
       font-weight: bold;
     }
     button.submit-btn:hover { background: var(--primary-dark); }
+    .btn-del-row {
+      background: #fee2e2;
+      color: #b91c1c;
+      border: 1px solid #f87171;
+      padding: 4px 10px;
+      border-radius: 4px;
+      cursor: pointer;
+      font-size: 0.8rem;
+      font-weight: bold;
+    }
+    .btn-del-row:hover { background: #dc2626; color: #fff; }
     .section-box {
       border: 1px solid var(--border);
       background: #fdfdfd;
@@ -171,7 +182,7 @@
 
     @media print {
       body { background: #fff; padding: 0; }
-      .no-print, header, .tabs, button { display: none !important; }
+      .no-print, header, .tabs, button, .col-action { display: none !important; }
       .card { display: block !important; box-shadow: none; padding: 0; }
       #login-overlay { display: none !important; }
       .page-break { page-break-before: always; }
@@ -358,7 +369,7 @@
     </form>
   </div>
 
-  <!-- 2. تسجيل الحركات اليومية والأتعاب الآلية -->
+  <!-- 2. تسجيل الحركات اليومية -->
   <div id="tab-daily" class="card">
     <h3 style="margin-top:0;">تسجيل الحركات اليومية والأتعاب الآلية</h3>
     <form id="form-daily-auto" onsubmit="saveAutoDailyMovement(event)">
@@ -469,14 +480,14 @@
           </select>
         </div>
         <div class="form-group"><label>المبلغ (ج.م):</label><input type="number" step="0.01" id="adj_amount" required></div>
-        <div class="form-group" style="grid-column: span 2;"><label>البيان / السبب بالتفصيل:</label><input type="text" id="adj_desc" placeholder="مثال: خصم استهلاك كهرباء سكن الأطباء" required></div>
+        <div class="form-group" style="grid-column: span 2;"><label>البيان / السبب بالتفصيل:</label><input type="text" id="adj_desc" placeholder="مثال: بدل انتقالات أو سلفة نقدية" required></div>
       </div>
       <button type="submit" class="submit-btn" style="background:#475569;">تسجيل وحفظ البند في الحساب</button>
       <div id="adj-msg" class="status-msg"></div>
     </form>
   </div>
 
-  <!-- 4. كشف الحساب والتقرير الفردي والملحق التفصيلي -->
+  <!-- 4. كشف الحساب والتقرير الفردي والملحق التفصيلي مع إمكانية الإلغاء -->
   <div id="tab-sheet" class="card">
     <div class="no-print" style="display:flex; gap:10px; align-items:flex-end; margin-bottom:15px; background:#f1f5f9; padding:15px; border-radius:8px; flex-wrap:wrap;">
       <div class="form-group"><label>الطبيب المعالج:</label><select id="sheet_doctor" style="min-width:240px; font-weight:bold;"></select></div>
@@ -505,7 +516,7 @@
           </tbody>
         </table>
 
-        <div style="font-weight:bold; margin-bottom:8px;">ملخص الإيرادات والاستقطاعات المعتمدة:</div>
+        <div style="font-weight:bold; margin-bottom:8px;">ملخص الإيرادات والبدلات والاستقطاعات المعتمدة:</div>
         <table class="official-table">
           <thead><tr><th style="width:70%;">البيـــــــــــــــــــــــــــــــــان</th><th style="width:30%;">الإجمالـــــــي (ج.م)</th></tr></thead>
           <tbody id="out-breakdown-body"></tbody>
@@ -526,8 +537,9 @@
         </div>
       </div>
 
+      <!-- ملحق الحالات التفصيلي مع عمود حذف/إلغاء الحركات الخاطئة -->
       <div class="official-sheet page-break" style="margin-top:30px;">
-        <div class="sheet-title">ملحق تفصيلي بالحالات الطبية والإجراءات المنفذة للطبيب</div>
+        <div class="sheet-title">ملحق تفصيلي بالحالات الطبية والبدلات والاستقطاعات (مراجعة واعتماد)</div>
         <div class="sheet-meta">
           <div>الطبيب: <span id="annex-doc-name">-</span></div>
           <div>الفترة: <span id="annex-period">-</span></div>
@@ -538,16 +550,18 @@
               <th>م</th>
               <th>التاريخ</th>
               <th>رقم الملف</th>
-              <th>اسم المريض</th>
+              <th>اسم المريض / البند</th>
               <th>نوع الحركة / الإجراء المنفذ</th>
-              <th>أتعاب الطبيب (ج.م)</th>
+              <th>القيمة (ج.م)</th>
+              <th class="col-action">إجراء إداري</th>
             </tr>
           </thead>
           <tbody id="annex-details-body"></tbody>
           <tfoot>
             <tr style="background:#f1f5f9; font-weight:bold;">
-              <td colspan="5" style="text-align:left; padding-left:20px;">إجمالي أتعاب الحالات والعمليات بالملحق:</td>
+              <td colspan="5" style="text-align:left; padding-left:20px;">إجمالي أتعاب الحالات والعمليات والعيادات:</td>
               <td id="annex-total-amount">0.00</td>
+              <td class="col-action"></td>
             </tr>
           </tfoot>
         </table>
@@ -789,10 +803,11 @@
     const msg = document.getElementById('adj-msg');
 
     try {
-      await client.from('doctor_adjustments').insert([{
+      const { error } = await client.from('doctor_adjustments').insert([{
         doctor_id: docId, entry_date: date, adjustment_type: type, amount: amount, description: desc
       }]);
-      msg.innerText = 'تم حفظ قيد التسوية/الاستقطاع بنجاح في حساب الطبيب!';
+      if (error) throw error;
+      msg.innerText = 'تم حفظ البند (البدل / الاستقطاع) بنجاح في حساب الطبيب!';
       msg.className = 'status-msg status-success';
       msg.style.display = 'block';
       document.getElementById('adj_amount').value = '';
@@ -804,6 +819,22 @@
     }
   }
 
+  // حذف أي حركة خاطئة (عملية / كشف / وردية / بدل / استقطاع) بعد تأكيد المدير
+  async function deleteWrongRecord(tableName, recordId, labelName) {
+    if (!confirm(`هل أنت متأكد من إلغاء وحذف هذا البند نهائياً؟\n\n(${labelName})`)) {
+      return;
+    }
+
+    try {
+      const { error } = await client.from(tableName).delete().eq('id', recordId);
+      if (error) throw error;
+      // إعادة تحميل كشف الحساب تلقائياً لتحديث الإجماليات بعد الحذف
+      await generateOfficialStatement();
+    } catch(err) {
+      alert('تعذر حذف السجل: ' + err.message);
+    }
+  }
+
   async function generateOfficialStatement() {
     const docId = document.getElementById('sheet_doctor').value;
     const fromDate = document.getElementById('sheet_from_date').value;
@@ -812,30 +843,27 @@
     if (!docId) { alert('يرجى اختيار الطبيب!'); return; }
     const doc = doctorsList.find(d => d.id == docId);
 
-    let qShifts = client.from('doctor_shifts').select('*').eq('doctor_id', docId);
-    let qSurg = client.from('surgical_procedures').select('*').eq('doctor_id', docId);
-    let qClinic = client.from('clinic_visits').select('*').eq('doctor_id', docId);
-    let qAdj = client.from('doctor_adjustments').select('*').eq('doctor_id', docId);
+    // جلب كافة الحركات والبدلات والاستقطاعات للطبيب
+    const [shiftsRes, surgRes, clinicRes, adjRes] = await Promise.all([
+      client.from('doctor_shifts').select('*').eq('doctor_id', docId),
+      client.from('surgical_procedures').select('*').eq('doctor_id', docId),
+      client.from('clinic_visits').select('*').eq('doctor_id', docId),
+      client.from('doctor_adjustments').select('*').eq('doctor_id', docId)
+    ]);
 
-    if (fromDate) {
-      qShifts = qShifts.gte('shift_date', fromDate);
-      qSurg = qSurg.gte('procedure_date', fromDate);
-      qClinic = qClinic.gte('visit_date', fromDate);
-      qAdj = qAdj.gte('entry_date', fromDate);
-    }
-    if (toDate) {
-      qShifts = qShifts.lte('shift_date', toDate);
-      qSurg = qSurg.lte('procedure_date', toDate);
-      qClinic = qClinic.lte('visit_date', toDate);
-      qAdj = qAdj.lte('entry_date', toDate);
-    }
+    // فلترة بالتاريخ بمرونة في الواجهة لضمان عدم ضياع أي حركة بسبب تنسيق التاريخ
+    const filterByDate = (item, dateField) => {
+      const dVal = item[dateField];
+      if (!dVal) return true;
+      if (fromDate && dVal < fromDate) return false;
+      if (toDate && dVal > toDate) return false;
+      return true;
+    };
 
-    const [shiftsRes, surgRes, clinicRes, adjRes] = await Promise.all([qShifts, qSurg, qClinic, qAdj]);
-
-    const shifts = shiftsRes.data || [];
-    const surgs = surgRes.data || [];
-    const clinics = clinicRes.data || [];
-    const adjs = adjRes.data || [];
+    const shifts = (shiftsRes.data || []).filter(s => filterByDate(s, 'shift_date'));
+    const surgs = (surgRes.data || []).filter(s => filterByDate(s, 'procedure_date'));
+    const clinics = (clinicRes.data || []).filter(c => filterByDate(c, 'visit_date'));
+    const adjs = (adjRes.data || []).filter(a => filterByDate(a, 'entry_date'));
 
     document.getElementById('out-header-title').innerText = `كشف حساب أتعاب طبيب عن الفترة من (${fromDate || 'البداية'}) إلى (${toDate || 'الآن'})`;
     document.getElementById('out-doc-name').innerText = doc.full_name;
@@ -865,9 +893,19 @@
 
     let totalAllowances = 0;
     let totalDeductions = 0;
+    let allowanceRowsHtml = '';
+    let deductionRowsHtml = '';
+
     adjs.forEach(a => {
-      if (a.adjustment_type === 'ALLOWANCE') totalAllowances += parseFloat(a.amount || 0);
-      else totalDeductions += parseFloat(a.amount || 0);
+      const amt = parseFloat(a.amount || 0);
+      const t = (a.adjustment_type || '').toUpperCase();
+      if (t === 'ALLOWANCE' || t === 'BONUS' || t === 'ADDITION') {
+        totalAllowances += amt;
+        allowanceRowsHtml += `<tr><td style="text-align:right; padding-right:15px;">+ بدل / إضافة: ${a.description || 'بدل'} (${a.entry_date || ''})</td><td style="font-weight:bold; color:var(--success);">+${amt.toFixed(2)}</td></tr>`;
+      } else {
+        totalDeductions += amt;
+        deductionRowsHtml += `<tr><td style="text-align:right; padding-right:15px;">- استقطاع / خصم: ${a.description || 'خصم'} (${a.entry_date || ''})</td><td style="font-weight:bold; color:var(--danger);">(${amt.toFixed(2)})</td></tr>`;
+      }
     });
 
     const netTotal = (totalShiftAmount + totalSurg + totalClinics + totalAllowances) - totalDeductions;
@@ -877,34 +915,57 @@
       <tr><td>إجمالي أجر التواجد الأساسي والورديات (العمالة)</td><td style="font-weight:bold;">${totalShiftAmount.toFixed(2)}</td></tr>
       <tr><td>أتعاب كشوفات العيادات الخارجية المعتمدة</td><td style="font-weight:bold;">${totalClinics.toFixed(2)}</td></tr>
       <tr><td>بونص العمليات الجراحية والفحوصات والإجراءات</td><td style="font-weight:bold;">${totalSurg.toFixed(2)}</td></tr>
-      ${totalAllowances > 0 ? `<tr><td>بدلات ومكافآت إضافية معتمدة</td><td style="font-weight:bold; color:var(--success);">${totalAllowances.toFixed(2)}</td></tr>` : ''}
-      ${totalDeductions > 0 ? `<tr><td>استقطاعات وسلفيات وتأمينات (تخصم)</td><td style="font-weight:bold; color:var(--danger);">(${totalDeductions.toFixed(2)})</td></tr>` : ''}
+      ${allowanceRowsHtml}
+      ${deductionRowsHtml}
     `;
     document.getElementById('out-net-total').innerText = netTotal.toFixed(2) + ' ج.م';
 
+    // تعبئة ملحق الحالات التفصيلي مع أزرار الإلغاء والحذف
     document.getElementById('annex-doc-name').innerText = doc.full_name;
     document.getElementById('annex-period').innerText = `من ${fromDate || 'البداية'} إلى ${toDate || 'الآن'}`;
 
     const allDetailedCases = [];
     surgs.forEach(s => {
-      allDetailedCases.push({ date: s.procedure_date, file: s.patient_file_number, patient: s.patient_name, name: s.procedure_name, fee: s.doctor_share_amount });
+      allDetailedCases.push({
+        table: 'surgical_procedures', id: s.id, date: s.procedure_date, file: s.patient_file_number,
+        patient: s.patient_name, name: s.procedure_name, fee: parseFloat(s.doctor_share_amount || 0), typeTag: 'SURG'
+      });
     });
     clinics.forEach(c => {
-      allDetailedCases.push({ date: c.visit_date, file: c.patient_file_number, patient: c.patient_name, name: c.service_type, fee: c.doctor_share_amount });
+      allDetailedCases.push({
+        table: 'clinic_visits', id: c.id, date: c.visit_date, file: c.patient_file_number,
+        patient: c.patient_name, name: c.service_type, fee: parseFloat(c.doctor_share_amount || 0), typeTag: 'CLINIC'
+      });
+    });
+    shifts.forEach(sh => {
+      allDetailedCases.push({
+        table: 'doctor_shifts', id: sh.id, date: sh.shift_date, file: 'وردية',
+        patient: 'تواجد أساسي / عمالة', name: `عدد (${sh.days_count}) يوم/شفت`, fee: parseFloat(sh.shift_calculated_amount || 0), typeTag: 'SHIFT'
+      });
+    });
+    adjs.forEach(a => {
+      const isAllow = (a.adjustment_type || '').toUpperCase() === 'ALLOWANCE';
+      allDetailedCases.push({
+        table: 'doctor_adjustments', id: a.id, date: a.entry_date, file: isAllow ? 'بدل' : 'استقطاع',
+        patient: isAllow ? 'إضافة مالية' : 'خصم مالي', name: a.description, fee: parseFloat(a.amount || 0) * (isAllow ? 1 : -1), typeTag: 'ADJ'
+      });
     });
 
     const annexBody = document.getElementById('annex-details-body');
     if (allDetailedCases.length === 0) {
-      annexBody.innerHTML = '<tr><td colspan="6" style="padding:15px; color:#64748b;">لا توجد حالات طبية أو عمليات مسجلة خلال هذه الفترة</td></tr>';
+      annexBody.innerHTML = '<tr><td colspan="7" style="padding:15px; color:#64748b;">لا توجد حركات مسجلة خلال هذه الفترة</td></tr>';
     } else {
       annexBody.innerHTML = allDetailedCases.map((cs, idx) => `
         <tr>
           <td>${idx + 1}</td>
-          <td>${cs.date}</td>
-          <td>${cs.file}</td>
-          <td>${cs.patient}</td>
-          <td>${cs.name}</td>
-          <td style="font-weight:bold;">${parseFloat(cs.fee).toFixed(2)}</td>
+          <td>${cs.date || '-'}</td>
+          <td>${cs.file || '-'}</td>
+          <td>${cs.patient || '-'}</td>
+          <td>${cs.name || '-'}</td>
+          <td style="font-weight:bold; color:${cs.fee < 0 ? 'var(--danger)' : '#000'};">${cs.fee.toFixed(2)}</td>
+          <td class="col-action">
+            <button type="button" class="btn-del-row" onclick="deleteWrongRecord('${cs.table}', ${cs.id}, '${(cs.name || '').replace(/'/g, "")}')">إلغاء / حذف</button>
+          </td>
         </tr>
       `).join('');
     }
@@ -919,30 +980,25 @@
 
     document.getElementById('sum-header-title').innerText = `مسير أتعاب الأطباء المجمع عن الفترة من (${fromDate || 'البداية'}) إلى (${toDate || 'الآن'})`;
 
-    let qShifts = client.from('doctor_shifts').select('*');
-    let qSurg = client.from('surgical_procedures').select('*');
-    let qClinic = client.from('clinic_visits').select('*');
-    let qAdj = client.from('doctor_adjustments').select('*');
+    const [shiftsRes, surgRes, clinicRes, adjRes] = await Promise.all([
+      client.from('doctor_shifts').select('*'),
+      client.from('surgical_procedures').select('*'),
+      client.from('clinic_visits').select('*'),
+      client.from('doctor_adjustments').select('*')
+    ]);
 
-    if (fromDate) {
-      qShifts = qShifts.gte('shift_date', fromDate);
-      qSurg = qSurg.gte('procedure_date', fromDate);
-      qClinic = qClinic.gte('visit_date', fromDate);
-      qAdj = qAdj.gte('entry_date', fromDate);
-    }
-    if (toDate) {
-      qShifts = qShifts.lte('shift_date', toDate);
-      qSurg = qSurg.lte('procedure_date', toDate);
-      qClinic = qClinic.lte('visit_date', toDate);
-      qAdj = qAdj.lte('entry_date', toDate);
-    }
+    const filterByDate = (item, dateField) => {
+      const dVal = item[dateField];
+      if (!dVal) return true;
+      if (fromDate && dVal < fromDate) return false;
+      if (toDate && dVal > toDate) return false;
+      return true;
+    };
 
-    const [shiftsRes, surgRes, clinicRes, adjRes] = await Promise.all([qShifts, qSurg, qClinic, qAdj]);
-
-    const shifts = shiftsRes.data || [];
-    const surgs = surgRes.data || [];
-    const clinics = clinicRes.data || [];
-    const adjs = adjRes.data || [];
+    const shifts = (shiftsRes.data || []).filter(s => filterByDate(s, 'shift_date'));
+    const surgs = (surgRes.data || []).filter(s => filterByDate(s, 'procedure_date'));
+    const clinics = (clinicRes.data || []).filter(c => filterByDate(c, 'visit_date'));
+    const adjs = (adjRes.data || []).filter(a => filterByDate(a, 'entry_date'));
 
     let gShifts = 0, gClinics = 0, gSurg = 0, gAllow = 0, gDeduct = 0, gNet = 0;
     latestSummaryData = [];
@@ -964,8 +1020,10 @@
 
       let allowTotal = 0, deductTotal = 0;
       docAdj.forEach(a => {
-        if (a.adjustment_type === 'ALLOWANCE') allowTotal += parseFloat(a.amount || 0);
-        else deductTotal += parseFloat(a.amount || 0);
+        const amt = parseFloat(a.amount || 0);
+        const t = (a.adjustment_type || '').toUpperCase();
+        if (t === 'ALLOWANCE' || t === 'BONUS' || t === 'ADDITION') allowTotal += amt;
+        else deductTotal += amt;
       });
 
       const net = (shiftTotal + clinicTotal + surgTotal + allowTotal) - deductTotal;
@@ -981,19 +1039,10 @@
       gDeduct += deductTotal;
       gNet += net;
 
-      const record = {
-        code: doc.doctor_code,
-        name: doc.full_name,
-        tier: doc.professional_tier || 'أخصائي',
-        days: shiftDays,
-        shiftTotal: shiftTotal,
-        clinicTotal: clinicTotal,
-        surgTotal: surgTotal,
-        allowTotal: allowTotal,
-        deductTotal: deductTotal,
-        net: net
-      };
-      latestSummaryData.push(record);
+      latestSummaryData.push({
+        code: doc.doctor_code, name: doc.full_name, tier: doc.professional_tier || 'أخصائي',
+        days: shiftDays, shiftTotal, clinicTotal, surgTotal, allowTotal, deductTotal, net
+      });
 
       return `
         <tr>
@@ -1027,10 +1076,7 @@
   }
 
   function exportSummaryToCSV() {
-    if (latestSummaryData.length === 0) {
-      alert('يرجى عرض المسير أولاً لتصدير البيانات!');
-      return;
-    }
+    if (latestSummaryData.length === 0) { alert('يرجى عرض المسير أولاً لتصدير البيانات!'); return; }
     let csv = '\uFEFFكود الطبيب,اسم الطبيب,الدرجة المهنية,عدد الورديات,أجر التواجد,العيادات الخارجية,العمليات والإجراءات,البدلات,الاستقطاعات,الصافي المستحق\n';
     latestSummaryData.forEach(r => {
       csv += `"${r.code}","${r.name}","${r.tier}",${r.days},${r.shiftTotal.toFixed(2)},${r.clinicTotal.toFixed(2)},${r.surgTotal.toFixed(2)},${r.allowTotal.toFixed(2)},${r.deductTotal.toFixed(2)},${r.net.toFixed(2)}\n`;
