@@ -46,9 +46,9 @@
     .signature-slot { border-top:1px solid #000; padding-top:8px; }
     @media print {
       body { background:#fff; padding:0; }
-      .no-print,header,.tabs,button,.col-action { display:none !important; }
-      .card { display:block !important; box-shadow:none; padding:0; }
-      #login-overlay { display:none !important; }
+      .no-print,header,.tabs,button,.col-action,#login-overlay { display:none !important; }
+      .card { display:none !important; }
+      .card.active { display:block !important; box-shadow:none; padding:0; }
       .page-break { page-break-before:always; }
     }
   </style>
@@ -320,7 +320,7 @@
     </form>
   </div>
 
-  <!-- 3. إدخال الاستقطاعات والبدلات (مع الجدول الفوري والحذف) -->
+  <!-- 3. إدخال الاستقطاعات والبدلات -->
   <div id="tab-adjustments" class="card">
     <h3 style="margin-top:0;">إدخال الاستقطاعات والتسويات والبدلات</h3>
     <form id="form-adj" onsubmit="saveAdjustment(event)">
@@ -637,6 +637,15 @@
       msg.innerText = 'تم تسجيل الحركة واحتساب الأتعاب آلياً بناءً على اللائحة التعاقدية!';
       msg.className = 'status-msg status-success';
       msg.style.display = 'block';
+
+      // تفريغ خانات الحركة السابقة تلقائياً لتجهيز إدخال جديد
+      document.getElementById('act_file_no').value = '';
+      document.getElementById('act_patient_name').value = '';
+      document.getElementById('act_surg_name').value = '';
+      document.getElementById('act_clinic_consumables').value = '0';
+      document.getElementById('act_shift_days').value = '1';
+      calculateClinicShare();
+      calculateShiftTotal();
     } catch(err) {
       msg.innerText = 'خطأ: ' + err.message;
       msg.className = 'status-msg status-error';
@@ -770,14 +779,19 @@
     const deptObj = departmentsList.find(dp => dp.id == doc.department_id);
     document.getElementById('out-doc-dept').innerText = deptObj ? deptObj.name : '-';
 
-    let totalShiftDays = 0, totalShiftAmount = 0;
+    let totalShiftDays = 0, totalShiftAmount = 0, shiftDatesList = [];
     shifts.forEach(s => {
       totalShiftDays += parseFloat(s.days_count || 1);
       totalShiftAmount += parseFloat(s.shift_calculated_amount || 0);
+      if (s.shift_date) shiftDatesList.push(s.shift_date);
     });
+    shiftDatesList.sort();
 
-    document.getElementById('out-from-day').innerText = fromDate || '-';
-    document.getElementById('out-to-day').innerText = toDate || '-';
+    const actualShiftFrom = fromDate || (shiftDatesList.length > 0 ? shiftDatesList[0] : '-');
+    const actualShiftTo = toDate || (shiftDatesList.length > 0 ? shiftDatesList[shiftDatesList.length - 1] : '-');
+
+    document.getElementById('out-from-day').innerText = actualShiftFrom;
+    document.getElementById('out-to-day').innerText = actualShiftTo;
     document.getElementById('out-days-count').innerText = totalShiftDays;
     document.getElementById('out-day-rate').innerText = (doc.base_shift_rate || doc.daily_rate || 0).toFixed(2);
     document.getElementById('out-base-total').innerText = totalShiftAmount.toFixed(2);
@@ -804,7 +818,7 @@
     const netTotal = (totalShiftAmount + totalSurg + totalClinics + totalAllowances) - totalDeductions;
 
     document.getElementById('out-breakdown-body').innerHTML = `
-      <tr><td>إجمالي أجر التواجد الأساسي والورديات (العمالة)</td><td style="font-weight:bold;">${totalShiftAmount.toFixed(2)}</td></tr>
+      <tr><td>إجمالي أجر التواجد الأساسي والورديات (من ${actualShiftFrom} إلى ${actualShiftTo} - عدد ${totalShiftDays} يوم/شفت)</td><td style="font-weight:bold;">${totalShiftAmount.toFixed(2)}</td></tr>
       <tr><td>أتعاب كشوفات العيادات الخارجية المعتمدة</td><td style="font-weight:bold;">${totalClinics.toFixed(2)}</td></tr>
       <tr><td>بونص العمليات الجراحية والفحوصات والإجراءات</td><td style="font-weight:bold;">${totalSurg.toFixed(2)}</td></tr>
       ${allowanceRowsHtml}
@@ -813,7 +827,7 @@
     document.getElementById('out-net-total').innerText = netTotal.toFixed(2) + ' ج.م';
 
     document.getElementById('annex-doc-name').innerText = doc.full_name;
-    document.getElementById('annex-period').innerText = `من ${fromDate || 'البداية'} إلى ${toDate || 'الآن'}`;
+    document.getElementById('annex-period').innerText = `من ${actualShiftFrom} إلى ${actualShiftTo}`;
 
     const allDetailedCases = [];
     surgs.forEach(s => allDetailedCases.push({ table: 'surgical_procedures', id: s.id, date: s.procedure_date, file: s.patient_file_number, patient: s.patient_name, name: s.procedure_name, fee: parseFloat(s.doctor_share_amount || 0) }));
