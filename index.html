@@ -842,7 +842,6 @@
 // ترتيب كافة حركات الملحق التفصيلي زمنياً من الأقدم إلى الأحدث
     allDetailedCases.sort((a, b) => (a.date || '').localeCompare(b.date || ''));
     const annexBody = document.getElementById('annex-details-body');
-    const annexBody = document.getElementById('annex-details-body');
     if (allDetailedCases.length === 0) {
       annexBody.innerHTML = '<tr><td colspan="7" style="padding:15px; color:#64748b;">لا توجد حركات مسجلة خلال هذه الفترة</td></tr>';
     } else {
