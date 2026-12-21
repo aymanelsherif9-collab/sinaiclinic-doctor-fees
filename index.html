@@ -209,10 +209,24 @@
           <div class="form-group"><label>حقن مفاصل:</label><input type="number" id="proc_joint" value="0"></div>
         </div>
         <div style="margin-top:15px; border-top:1px dashed #cbd5e1; padding-top:12px;">
-          <h5 style="margin:0 0 8px 0; color:#334155;">+ توصيف إجراء جديد أو فحص مستحدث (أجر بالاتفاق):</h5>
+          <h5 style="margin:0 0 8px 0; color:#334155;">+ توصيف إجراء جديد أو فحص مستحدث (مبلغ ثابت أو نسبة من الإيراد):</h5>
           <div style="display:flex; gap:10px; flex-wrap:wrap; align-items:flex-end;">
-            <div class="form-group" style="flex:2; min-width:200px;"><label>اسم الإجراء الجديد:</label><input type="text" id="new_custom_name" placeholder="اكتب اسم الإجراء المستحدث"></div>
-            <div class="form-group" style="flex:1; min-width:120px;"><label>الأجر بالاتفاق (ج.م):</label><input type="number" id="new_custom_fee" placeholder="المبلغ المتفق عليه"></div>
+            <div class="form-group" style="flex:2; min-width:180px;">
+              <label>اسم الإجراء / البند:</label>
+              <input type="text" id="new_custom_name" placeholder="مثال: خدمات عيادة الأسنان">
+            </div>
+            <div class="form-group" style="flex:1; min-width:160px;">
+              <label>نوع الاحتساب:</label>
+              <select id="new_custom_calc_type">
+                <option value="FIXED">مبلغ ثابت (ج.م)</option>
+                <option value="PERCENT">نسبة مئوية من الإيراد (%)</option>
+                <option value="PERCENT_NET">نسبة بعد خصم الخامات/المعمل (%)</option>
+              </select>
+            </div>
+            <div class="form-group" style="flex:1; min-width:110px;">
+              <label>القيمة / النسبة:</label>
+              <input type="number" step="0.01" id="new_custom_fee" placeholder="المبلغ أو %">
+            </div>
             <button type="button" class="submit-btn" style="background:#059669; padding:8px 15px;" onclick="addCustomProcedureRow()">إضافة الإجراء للائحة</button>
           </div>
           <div id="custom-procedures-container" style="margin-top:10px;"></div>
@@ -283,11 +297,23 @@
       </div>
 
       <div class="section-box" id="box-act-procedure" style="display:none;">
-        <h4 class="section-title">الفحوصات وإجراءات العيادات المعتمدة في عقد الطبيب</h4>
+        <h4 class="section-title">الفحوصات وإجراءات العيادات والأسنان المعتمدة في عقد الطبيب</h4>
         <div class="grid">
           <div class="form-group" style="grid-column: span 2;">
-            <label>اختر الخدمة أو الإجراء الاتفاقي المسجل للطبيب:</label>
-            <select id="act_proc_select" onchange="applyProcedureFee(this.value)" style="font-weight:bold;"></select>
+            <label>اختر البند المسجل للطبيب:</label>
+            <select id="act_proc_select" onchange="onProcedureSelectChange()" style="font-weight:bold;"></select>
+          </div>
+          <div class="form-group" id="proc-custom-name-box" style="display:none; grid-column: span 2;">
+            <label>اسم الخدمة المنفذة (مثال: حشو عصب ضرس / تركيبة زيركون):</label>
+            <input type="text" id="act_proc_custom_name" placeholder="اكتب اسم الخدمة بالتفصيل ليظهر في كشف الحساب">
+          </div>
+          <div class="form-group" id="proc-gross-box" style="display:none;">
+            <label>قيمة الخدمة / الفاتورة (ج.م):</label>
+            <input type="number" step="0.01" id="act_proc_gross" value="0" oninput="calculateProcedureShare()">
+          </div>
+          <div class="form-group" id="proc-cost-box" style="display:none;">
+            <label>تكلفة المعمل / الخامات (ج.م):</label>
+            <input type="number" step="0.01" id="act_proc_cost" value="0" oninput="calculateProcedureShare()">
           </div>
           <div class="form-group">
             <label>أتعاب الإجراء <span class="auto-badge">محسوبة آلياً</span>:</label>
@@ -542,11 +568,19 @@
 
     const procSelect = document.getElementById('act_proc_select');
     if (activeDoctorProcedures.length > 0) {
-      procSelect.innerHTML = activeDoctorProcedures.map(p => `<option value="${p.fee_amount}">${p.service_name} (${p.fee_amount} ج.م)</option>`).join('');
-      document.getElementById('act_proc_fee').value = activeDoctorProcedures[0].fee_amount;
+      procSelect.innerHTML = activeDoctorProcedures.map((p, idx) => {
+        const tag = (p.calc_type === 'PERCENT')
+          ? `${p.fee_amount}% ${p.deduct_cost ? 'بعد الخصم' : 'من الإيراد'}`
+          : `${p.fee_amount} ج.م`;
+        return `<option value="${idx}">${p.service_name} (${tag})</option>`;
+      }).join('');
+      onProcedureSelectChange();
     } else {
-      procSelect.innerHTML = '<option value="0">لا توجد إجراءات مسجلة بعقد هذا الطبيب</option>';
+      procSelect.innerHTML = '<option value="-1">لا توجد إجراءات مسجلة بعقد هذا الطبيب</option>';
       document.getElementById('act_proc_fee').value = 0;
+      document.getElementById('proc-custom-name-box').style.display = 'none';
+      document.getElementById('proc-gross-box').style.display = 'none';
+      document.getElementById('proc-cost-box').style.display = 'none';
     }
 
     if (activeDoctorContract) {
@@ -556,6 +590,38 @@
       calculateShiftTotal();
     }
     calculateAutoSurgeryFee();
+  }
+
+  function onProcedureSelectChange() {
+    const idx = parseInt(document.getElementById('act_proc_select').value);
+    const proc = activeDoctorProcedures[idx];
+    const nameBox = document.getElementById('proc-custom-name-box');
+    const grossBox = document.getElementById('proc-gross-box');
+    const costBox = document.getElementById('proc-cost-box');
+
+    if (!proc) return;
+    if (proc.calc_type === 'PERCENT') {
+      nameBox.style.display = 'flex';
+      grossBox.style.display = 'flex';
+      costBox.style.display = proc.deduct_cost ? 'flex' : 'none';
+      if (!proc.deduct_cost) document.getElementById('act_proc_cost').value = 0;
+      calculateProcedureShare();
+    } else {
+      nameBox.style.display = 'none';
+      grossBox.style.display = 'none';
+      costBox.style.display = 'none';
+      document.getElementById('act_proc_fee').value = parseFloat(proc.fee_amount || 0).toFixed(2);
+    }
+  }
+
+  function calculateProcedureShare() {
+    const idx = parseInt(document.getElementById('act_proc_select').value);
+    const proc = activeDoctorProcedures[idx];
+    if (!proc || proc.calc_type !== 'PERCENT') return;
+    const gross = parseFloat(document.getElementById('act_proc_gross').value) || 0;
+    const cost = proc.deduct_cost ? (parseFloat(document.getElementById('act_proc_cost').value) || 0) : 0;
+    const base = Math.max(0, gross - cost);
+    document.getElementById('act_proc_fee').value = (base * (parseFloat(proc.fee_amount) / 100)).toFixed(2);
   }
 
   function calculateAutoSurgeryFee() {
@@ -570,8 +636,6 @@
     const matchedRate = activeDoctorSurgeryRates.find(r => r.operation_level === level && r.nationality_category === nat);
     document.getElementById('act_surg_fee').value = matchedRate ? matchedRate.fee_amount : 0;
   }
-
-  function applyProcedureFee(fee) { document.getElementById('act_proc_fee').value = parseFloat(fee) || 0; }
 
   function calculateClinicShare() {
     const total = parseFloat(document.getElementById('act_clinic_total').value) || 0;
@@ -609,12 +673,22 @@
         }]);
         if (error) throw error;
       } else if (type === 'procedure') {
-        const pSelect = document.getElementById('act_proc_select');
-        const pName = pSelect.options[pSelect.selectedIndex].text;
+        const idx = parseInt(document.getElementById('act_proc_select').value);
+        const proc = activeDoctorProcedures[idx];
         const fee = parseFloat(document.getElementById('act_proc_fee').value) || 0;
+        let pLabel = proc ? proc.service_name : 'إجراء';
+
+        if (proc && proc.calc_type === 'PERCENT') {
+          const customName = document.getElementById('act_proc_custom_name').value.trim();
+          const gross = parseFloat(document.getElementById('act_proc_gross').value) || 0;
+          const cost = proc.deduct_cost ? (parseFloat(document.getElementById('act_proc_cost').value) || 0) : 0;
+          const costTxt = proc.deduct_cost ? ` - تكلفة ${cost}` : '';
+          pLabel = `${customName || proc.service_name} [فاتورة ${gross}${costTxt} × ${proc.fee_amount}%]`;
+        }
+
         const { error } = await client.from('surgical_procedures').insert([{
           doctor_id: docId, procedure_date: date, patient_file_number: fileNo, patient_name: patientName,
-          procedure_name: `إجراء/فحص: ${pName}`, category_name: 'إجراءات وفحوصات', doctor_share_amount: fee
+          procedure_name: pLabel, category_name: 'إجراءات وفحوصات', doctor_share_amount: fee
         }]);
         if (error) throw error;
       } else if (type === 'clinic') {
@@ -638,12 +712,15 @@
       msg.className = 'status-msg status-success';
       msg.style.display = 'block';
 
-      // تفريغ خانات الحركة السابقة تلقائياً لتجهيز إدخال جديد
       document.getElementById('act_file_no').value = '';
       document.getElementById('act_patient_name').value = '';
       document.getElementById('act_surg_name').value = '';
+      document.getElementById('act_proc_custom_name').value = '';
+      document.getElementById('act_proc_gross').value = '0';
+      document.getElementById('act_proc_cost').value = '0';
       document.getElementById('act_clinic_consumables').value = '0';
       document.getElementById('act_shift_days').value = '1';
+      onProcedureSelectChange();
       calculateClinicShare();
       calculateShiftTotal();
     } catch(err) {
@@ -838,10 +915,10 @@
       const isAllow = ['ALLOWANCE', 'BONUS', 'ADDITION'].includes(t);
       allDetailedCases.push({ table: 'doctor_adjustments', id: a.id, date: a.entry_date, file: isAllow ? 'بدل' : 'استقطاع', patient: isAllow ? 'إضافة مالية' : 'خصم مالي', name: a.description, fee: parseFloat(a.amount || 0) * (isAllow ? 1 : -1) });
     });
-    
-// ترتيب كافة حركات الملحق التفصيلي زمنياً من الأقدم إلى الأحدث
-    allDetailedCases.sort((a, b) => (a.date || '').localeCompare(b.date || '')); 
-    
+
+    // ترتيب كافة حركات الملحق التفصيلي زمنياً من الأقدم إلى الأحدث
+    allDetailedCases.sort((a, b) => (a.date || '').localeCompare(b.date || ''));
+
     const annexBody = document.getElementById('annex-details-body');
     if (allDetailedCases.length === 0) {
       annexBody.innerHTML = '<tr><td colspan="7" style="padding:15px; color:#64748b;">لا توجد حركات مسجلة خلال هذه الفترة</td></tr>';
@@ -1015,8 +1092,16 @@
         const mapStandardProcs = { 'XRAY': 'proc_xray', 'ULTRASOUND': 'proc_us', 'CT': 'proc_ct', 'MRI': 'proc_mri', 'ECHO': 'proc_echo', 'CASTING': 'proc_cast', 'SUTURING': 'proc_suture', 'JOINT_INJECTION': 'proc_joint' };
         procs.forEach(p => {
           const cKey = (p.service_code || '').toUpperCase();
-          if (mapStandardProcs[cKey]) document.getElementById(mapStandardProcs[cKey]).value = p.fee_amount || 0;
-          else customProceduresList.push({ name: p.service_name, fee: parseFloat(p.fee_amount || 0) });
+          if (mapStandardProcs[cKey]) {
+            document.getElementById(mapStandardProcs[cKey]).value = p.fee_amount || 0;
+          } else {
+            customProceduresList.push({
+              name: p.service_name,
+              fee: parseFloat(p.fee_amount || 0),
+              calc_type: p.calc_type || 'FIXED',
+              deduct_cost: !!p.deduct_cost
+            });
+          }
         });
       }
       renderCustomProcedures();
@@ -1041,10 +1126,13 @@
   function addCustomProcedureRow() {
     const nameInput = document.getElementById('new_custom_name');
     const feeInput = document.getElementById('new_custom_fee');
+    const calcSelect = document.getElementById('new_custom_calc_type').value;
     const name = nameInput.value.trim();
     const fee = parseFloat(feeInput.value);
-    if (!name || isNaN(fee) || fee <= 0) { alert('يرجى إدخال اسم الإجراء والمبلغ المتفق عليه!'); return; }
-    customProceduresList.push({ name, fee });
+    if (!name || isNaN(fee) || fee <= 0) { alert('يرجى إدخال اسم الإجراء والقيمة/النسبة!'); return; }
+    const calc_type = (calcSelect === 'FIXED') ? 'FIXED' : 'PERCENT';
+    const deduct_cost = (calcSelect === 'PERCENT_NET');
+    customProceduresList.push({ name, fee, calc_type, deduct_cost });
     renderCustomProcedures();
     nameInput.value = ''; feeInput.value = '';
   }
@@ -1054,13 +1142,17 @@
   function renderCustomProcedures() {
     const container = document.getElementById('custom-procedures-container');
     if (customProceduresList.length === 0) { container.innerHTML = ''; return; }
-    container.innerHTML = customProceduresList.map((cp, idx) => `
+    container.innerHTML = customProceduresList.map((cp, idx) => {
+      const label = (cp.calc_type === 'PERCENT')
+        ? `${cp.fee}% ${cp.deduct_cost ? '(بعد خصم الخامات/المعمل)' : '(من الإجمالي)'}`
+        : `${cp.fee.toFixed(2)} ج.م (مبلغ ثابت)`;
+      return `
       <div class="custom-proc-row">
         <span style="font-weight:bold; flex:2;">إجراء مخصص: ${cp.name}</span>
-        <span style="color:var(--primary-dark); font-weight:bold; flex:1;">${cp.fee.toFixed(2)} ج.م (أجر بالاتفاق)</span>
+        <span style="color:var(--primary-dark); font-weight:bold; flex:1;">${label}</span>
         <button type="button" style="background:var(--danger); color:#fff; border:none; padding:4px 8px; border-radius:4px; cursor:pointer;" onclick="removeCustomProcedure(${idx})">حذف</button>
-      </div>
-    `).join('');
+      </div>`;
+    }).join('');
   }
 
   async function saveFullContract(e) {
@@ -1121,10 +1213,18 @@
         { code: 'CASTING', name: 'تجبيس', val: parseFloat(document.getElementById('proc_cast').value) || 0 },
         { code: 'SUTURING', name: 'غرز جراحية ثانوية', val: parseFloat(document.getElementById('proc_suture').value) || 0 },
         { code: 'JOINT_INJECTION', name: 'حقن مفاصل', val: parseFloat(document.getElementById('proc_joint').value) || 0 }
-      ].filter(p => p.val > 0).map(p => ({ doctor_id: docId, service_code: p.code, service_name: p.name, fee_amount: p.val, is_custom: false }));
+      ].filter(p => p.val > 0).map(p => ({ doctor_id: docId, service_code: p.code, service_name: p.name, fee_amount: p.val, calc_type: 'FIXED', deduct_cost: false, is_custom: false }));
 
       customProceduresList.forEach((cp, idx) => {
-        procs.push({ doctor_id: docId, service_code: `CUSTOM_${Date.now()}_${idx}`, service_name: cp.name, fee_amount: cp.fee, is_custom: true });
+        procs.push({
+          doctor_id: docId,
+          service_code: `CUSTOM_${Date.now()}_${idx}`,
+          service_name: cp.name,
+          fee_amount: cp.fee,
+          calc_type: cp.calc_type || 'FIXED',
+          deduct_cost: !!cp.deduct_cost,
+          is_custom: true
+        });
       });
 
       if (procs.length > 0) await client.from('doctor_procedure_rates').insert(procs);
