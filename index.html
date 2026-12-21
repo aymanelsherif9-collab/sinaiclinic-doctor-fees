@@ -162,6 +162,17 @@
         </div>
       </div>
 
+      <div class="section-box" style="background:#f0f9ff; border-color:#7dd3fc;">
+        <h4 class="section-title">2-مكرر. نسب تعاقد عيادات الأسنان (حسب الفئة التعاقدية)</h4>
+        <p style="font-size:0.85rem; color:#475569; margin-top:0;">تُستخدم لأطباء الأسنان لحساب الأتعاب آلياً من سعر الخدمة (اتركها 0 لباقي التخصصات):</p>
+        <div class="grid">
+          <div class="form-group"><label>عملاء النقدي / كاش (%):</label><input type="number" step="0.01" id="cd_dental_cash_pct" value="0"></div>
+          <div class="form-group"><label>عملاء التأمين بكل أنواعه (%):</label><input type="number" step="0.01" id="cd_dental_ins_pct" value="0"></div>
+          <div class="form-group"><label>خدمات التقويم (%):</label><input type="number" step="0.01" id="cd_dental_ortho_pct" value="0"></div>
+          <div class="form-group"><label>عمليات الجراحة وزراعة الأسنان (%):</label><input type="number" step="0.01" id="cd_dental_surg_pct" value="0"></div>
+        </div>
+      </div>
+
       <div class="section-box" id="sec-theatre">
         <h4 class="section-title" id="theatre-title">3. مصفوفة بونص وأتعاب العمليات الجراحية (7 مستويات قياسية)</h4>
         <div id="surgeon-matrix-box">
@@ -213,7 +224,7 @@
           <div style="display:flex; gap:10px; flex-wrap:wrap; align-items:flex-end;">
             <div class="form-group" style="flex:2; min-width:180px;">
               <label>اسم الإجراء / البند:</label>
-              <input type="text" id="new_custom_name" placeholder="مثال: خدمات عيادة الأسنان">
+              <input type="text" id="new_custom_name" placeholder="مثال: إجراء خاص بالاتفاق">
             </div>
             <div class="form-group" style="flex:1; min-width:160px;">
               <label>نوع الاحتساب:</label>
@@ -254,6 +265,7 @@
             <label>نوع الحركة / النشاط:</label>
             <select id="act_main_type" onchange="toggleActivityType(this.value)">
               <option value="surgery">عملية جراحية (7 مستويات)</option>
+              <option value="dental">خدمات عيادة الأسنان (نسب تعاقدية)</option>
               <option value="procedure">فحوصات / أشعة / إجراءات عيادات وبالاتفاق</option>
               <option value="clinic">كشف عيادة خارجية</option>
               <option value="shift">وردية تواجد / عمالة</option>
@@ -296,15 +308,46 @@
         </div>
       </div>
 
+      <div class="section-box" id="box-act-dental" style="display:none; background:#f0f9ff; border-color:#7dd3fc;">
+        <h4 class="section-title">تسجيل خدمة عيادة الأسنان (سحب النسبة آلياً من العقد)</h4>
+        <div class="grid">
+          <div class="form-group">
+            <label>نوع / فئة الخدمة:</label>
+            <select id="act_dental_type" onchange="calculateDentalShare()" style="font-weight:bold;">
+              <option value="CASH">عملاء نقدي / كاش</option>
+              <option value="INSURANCE">عملاء تأمين (أوروبي / روسي / مصري / مقيم)</option>
+              <option value="ORTHO">خدمات التقويم</option>
+              <option value="SURGERY">جراحة وزراعة أسنان</option>
+            </select>
+          </div>
+          <div class="form-group">
+            <label>اسم الخدمة المنفذة:</label>
+            <input type="text" id="act_dental_service" placeholder="مثال: حشو عصب ضرس / زراعة سن">
+          </div>
+          <div class="form-group">
+            <label>سعر الخدمة / الفاتورة (ج.م):</label>
+            <input type="number" step="0.01" id="act_dental_gross" value="0" oninput="calculateDentalShare()">
+          </div>
+          <div class="form-group">
+            <label>النسبة المسحوبة من العقد (%):</label>
+            <input type="number" id="act_dental_pct_display" readonly style="background:#e2e8f0; font-weight:bold;">
+          </div>
+          <div class="form-group">
+            <label>أتعاب الطبيب المستحقة <span class="auto-badge">محسوبة آلياً</span>:</label>
+            <input type="number" step="0.01" id="act_dental_fee" style="font-weight:bold; color:var(--primary-dark); background:#f1f5f9;" required>
+          </div>
+        </div>
+      </div>
+
       <div class="section-box" id="box-act-procedure" style="display:none;">
-        <h4 class="section-title">الفحوصات وإجراءات العيادات والأسنان المعتمدة في عقد الطبيب</h4>
+        <h4 class="section-title">الفحوصات وإجراءات العيادات المعتمدة في عقد الطبيب</h4>
         <div class="grid">
           <div class="form-group" style="grid-column: span 2;">
             <label>اختر البند المسجل للطبيب:</label>
             <select id="act_proc_select" onchange="onProcedureSelectChange()" style="font-weight:bold;"></select>
           </div>
           <div class="form-group" id="proc-custom-name-box" style="display:none; grid-column: span 2;">
-            <label>اسم الخدمة المنفذة (مثال: حشو عصب ضرس / تركيبة زيركون):</label>
+            <label>اسم الخدمة المنفذة:</label>
             <input type="text" id="act_proc_custom_name" placeholder="اكتب اسم الخدمة بالتفصيل ليظهر في كشف الحساب">
           </div>
           <div class="form-group" id="proc-gross-box" style="display:none;">
@@ -532,6 +575,7 @@
 
   function toggleActivityType(type) {
     document.getElementById('box-act-surgery').style.display = (type === 'surgery') ? 'block' : 'none';
+    document.getElementById('box-act-dental').style.display = (type === 'dental') ? 'block' : 'none';
     document.getElementById('box-act-procedure').style.display = (type === 'procedure') ? 'block' : 'none';
     document.getElementById('box-act-clinic').style.display = (type === 'clinic') ? 'block' : 'none';
     document.getElementById('box-act-shift').style.display = (type === 'shift') ? 'block' : 'none';
@@ -588,8 +632,23 @@
       document.getElementById('act_shift_rate_display').value = activeDoctorContract.base_shift_rate || activeDoctorContract.daily_rate || 0;
       calculateClinicShare();
       calculateShiftTotal();
+      calculateDentalShare();
     }
     calculateAutoSurgeryFee();
+  }
+
+  function calculateDentalShare() {
+    if (!activeDoctorContract) return;
+    const dType = document.getElementById('act_dental_type').value;
+    let pct = 0;
+    if (dType === 'CASH') pct = parseFloat(activeDoctorContract.dental_cash_pct) || 0;
+    else if (dType === 'INSURANCE') pct = parseFloat(activeDoctorContract.dental_insurance_pct) || 0;
+    else if (dType === 'ORTHO') pct = parseFloat(activeDoctorContract.dental_ortho_pct) || 0;
+    else if (dType === 'SURGERY') pct = parseFloat(activeDoctorContract.dental_surgery_pct) || 0;
+
+    document.getElementById('act_dental_pct_display').value = pct;
+    const gross = parseFloat(document.getElementById('act_dental_gross').value) || 0;
+    document.getElementById('act_dental_fee').value = (gross * (pct / 100)).toFixed(2);
   }
 
   function onProcedureSelectChange() {
@@ -672,6 +731,23 @@
           procedure_name: `${sName} [${sLevel} - ${sNat}]`, category_name: 'جراحة', doctor_share_amount: fee
         }]);
         if (error) throw error;
+      } else if (type === 'dental') {
+        const dSelect = document.getElementById('act_dental_type');
+        const dTypeLabel = dSelect.options[dSelect.selectedIndex].text;
+        const sName = document.getElementById('act_dental_service').value.trim() || 'خدمة أسنان';
+        const gross = parseFloat(document.getElementById('act_dental_gross').value) || 0;
+        const pct = parseFloat(document.getElementById('act_dental_pct_display').value) || 0;
+        const fee = parseFloat(document.getElementById('act_dental_fee').value) || 0;
+        const { error } = await client.from('surgical_procedures').insert([{
+          doctor_id: docId,
+          procedure_date: date,
+          patient_file_number: fileNo,
+          patient_name: patientName,
+          procedure_name: `${sName} [${dTypeLabel} - ${pct}% من ${gross} ج.م]`,
+          category_name: 'عيادة الأسنان',
+          doctor_share_amount: fee
+        }]);
+        if (error) throw error;
       } else if (type === 'procedure') {
         const idx = parseInt(document.getElementById('act_proc_select').value);
         const proc = activeDoctorProcedures[idx];
@@ -715,11 +791,14 @@
       document.getElementById('act_file_no').value = '';
       document.getElementById('act_patient_name').value = '';
       document.getElementById('act_surg_name').value = '';
+      document.getElementById('act_dental_service').value = '';
+      document.getElementById('act_dental_gross').value = '0';
       document.getElementById('act_proc_custom_name').value = '';
       document.getElementById('act_proc_gross').value = '0';
       document.getElementById('act_proc_cost').value = '0';
       document.getElementById('act_clinic_consumables').value = '0';
       document.getElementById('act_shift_days').value = '1';
+      calculateDentalShare();
       onProcedureSelectChange();
       calculateClinicShare();
       calculateShiftTotal();
@@ -897,7 +976,7 @@
     document.getElementById('out-breakdown-body').innerHTML = `
       <tr><td>إجمالي أجر التواجد الأساسي والورديات (من ${actualShiftFrom} إلى ${actualShiftTo} - عدد ${totalShiftDays} يوم/شفت)</td><td style="font-weight:bold;">${totalShiftAmount.toFixed(2)}</td></tr>
       <tr><td>أتعاب كشوفات العيادات الخارجية المعتمدة</td><td style="font-weight:bold;">${totalClinics.toFixed(2)}</td></tr>
-      <tr><td>بونص العمليات الجراحية والفحوصات والإجراءات</td><td style="font-weight:bold;">${totalSurg.toFixed(2)}</td></tr>
+      <tr><td>بونص العمليات الجراحية وخدمات الأسنان والفحوصات والإجراءات</td><td style="font-weight:bold;">${totalSurg.toFixed(2)}</td></tr>
       ${allowanceRowsHtml}
       ${deductionRowsHtml}
     `;
@@ -916,7 +995,6 @@
       allDetailedCases.push({ table: 'doctor_adjustments', id: a.id, date: a.entry_date, file: isAllow ? 'بدل' : 'استقطاع', patient: isAllow ? 'إضافة مالية' : 'خصم مالي', name: a.description, fee: parseFloat(a.amount || 0) * (isAllow ? 1 : -1) });
     });
 
-    // ترتيب كافة حركات الملحق التفصيلي زمنياً من الأقدم إلى الأحدث
     allDetailedCases.sort((a, b) => (a.date || '').localeCompare(b.date || ''));
 
     const annexBody = document.getElementById('annex-details-body');
@@ -1069,6 +1147,11 @@
     document.getElementById('cd_clinic_type').value = doc.clinic_calculation_type || 'GROSS';
     document.getElementById('cd_clinic_pct').value = (doc.clinic_share_pct !== undefined && doc.clinic_share_pct !== null) ? doc.clinic_share_pct : 50;
 
+    document.getElementById('cd_dental_cash_pct').value = doc.dental_cash_pct || 0;
+    document.getElementById('cd_dental_ins_pct').value = doc.dental_insurance_pct || 0;
+    document.getElementById('cd_dental_ortho_pct').value = doc.dental_ortho_pct || 0;
+    document.getElementById('cd_dental_surg_pct').value = doc.dental_surgery_pct || 0;
+
     try {
       const { data: surgRates } = await client.from('doctor_surgery_rates').select('*').eq('doctor_id', docId);
       if (surgRates && surgRates.length > 0) {
@@ -1172,12 +1255,17 @@
         base_shift_rate: parseFloat(document.getElementById('cd_base_rate').value) || 0,
         clinic_calculation_type: document.getElementById('cd_clinic_type').value,
         clinic_share_pct: parseFloat(document.getElementById('cd_clinic_pct').value) || 0,
+        dental_cash_pct: parseFloat(document.getElementById('cd_dental_cash_pct').value) || 0,
+        dental_insurance_pct: parseFloat(document.getElementById('cd_dental_ins_pct').value) || 0,
+        dental_ortho_pct: parseFloat(document.getElementById('cd_dental_ortho_pct').value) || 0,
+        dental_surgery_pct: parseFloat(document.getElementById('cd_dental_surg_pct').value) || 0,
         bank_name: document.getElementById('cd_bank').value
       };
 
       let docId = editDocId ? parseInt(editDocId) : null;
       if (docId) {
-        await client.from('doctors').update(docPayload).eq('id', docId);
+        const { error: updErr } = await client.from('doctors').update(docPayload).eq('id', docId);
+        if (updErr) throw updErr;
       } else {
         const { data: savedDoc, error: docErr } = await client.from('doctors').insert([docPayload]).select();
         if (docErr) throw docErr;
