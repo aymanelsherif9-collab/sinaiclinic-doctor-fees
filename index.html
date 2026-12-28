@@ -1953,6 +1953,81 @@
     if (document.getElementById('sum_from_date')) document.getElementById('sum_from_date').value = monthStart;
     if (document.getElementById('sum_to_date')) document.getElementById('sum_to_date').value = today;
   };
+  // إضافة تخصص / قسم طبي جديد مباشرة إلى Supabase
+  async function addNewDepartment() {
+    const deptName = prompt('أدخل اسم التخصص أو القسم الطبي الجديد (مثال: أنف وأذن / جلدية / علاج طبيعي):');
+    if (!deptName || !deptName.trim()) return;
+    const cleanName = deptName.trim();
+
+    const exists = departmentsList.find(d => (d.name || '').trim() === cleanName);
+    if (exists) {
+      document.getElementById('cd_dept').value = exists.id;
+      alert(`التخصص "${cleanName}" موجود بالفعل وتم تحديده لك.`);
+      return;
+    }
+
+    try {
+      const { data, error } = await client.from('departments').insert([{ name: cleanName }]).select();
+      if (error) throw error;
+
+      const newDept = data[0];
+      departmentsList.push(newDept);
+      const deptSelect = document.getElementById('cd_dept');
+      deptSelect.innerHTML = departmentsList.map(dp => `<option value="${dp.id}">${dp.name}</option>`).join('');
+      deptSelect.value = newDept.id;
+
+      alert(`تمت إضافة التخصص "${cleanName}" بنجاح وتحديده في العقد.`);
+    } catch (err) {
+      alert('تعذر إضافة التخصص: ' + err.message);
+    }
+  }
+
+  // حذف طبيب بالكامل مع كافة السجلات المرتبطة به
+  async function deleteSelectedDoctor() {
+    const docId = document.getElementById('edit_doctor_select').value;
+    if (!docId) {
+      alert('يرجى اختيار الطبيب أولاً من قائمة "تعديل عقد طبيب مسجل مسبقاً".');
+      return;
+    }
+
+    const doc = doctorsList.find(d => d.id == docId);
+    const docLabel = doc ? `${doc.full_name} (${doc.doctor_code})` : docId;
+
+    const ok1 = confirm(`هل أنت متأكد من حذف الطبيب:\n${docLabel}\n\nسيتم حذف العقد والأسعار والحركات المرتبطة به نهائياً من النظام!`);
+    if (!ok1) return;
+
+    try {
+      // حذف الجداول الفرعية أولاً لتفادي خطأ القيود المرجعية (Foreign Key)
+      const childTables = [
+        'doctor_surgery_rates',
+        'doctor_procedure_rates',
+        'doctor_shifts',
+        'clinic_visits',
+        'surgical_procedures',
+        'doctor_adjustments'
+      ];
+      for (const tbl of childTables) {
+        await client.from(tbl).delete().eq('doctor_id', docId);
+      }
+
+      const { error } = await client.from('doctors').delete().eq('id', docId);
+      if (error) throw error;
+
+      resetContractFormForNewDoctor();
+      await loadDoctorsDropdown();
+      await loadDashboardSummary();
+
+      const msg = document.getElementById('contract-msg');
+      msg.innerText = `تم حذف الطبيب (${docLabel}) من المنظومة بنجاح.`;
+      msg.className = 'status-msg status-success';
+      msg.style.display = 'block';
+    } catch (err) {
+      alert('تعذر حذف التخصص: ' + err.message);
+    }
+  }
+</script>
+</body>
+</html>
 </script>
 </body>
 </html>
