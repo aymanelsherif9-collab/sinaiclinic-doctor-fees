@@ -32,10 +32,15 @@
     /* Dashboard Summary Styles */
     .dashboard-panel { background:var(--card-bg); padding:15px 20px; border-radius:10px; box-shadow:0 2px 6px rgba(0,0,0,0.05); margin-bottom:15px; border-top:4px solid var(--primary); }
     .dashboard-header { display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:10px; margin-bottom:12px; }
-    .dashboard-title { margin:0; font-size:1.05rem; color:var(--primary-dark); display:flex; align-items:center; gap:8px; }
+    .dashboard-title { margin:0; font-size:1.05rem; color:var(--primary-dark); display:flex; align-items:center; gap:8px; flex-wrap:wrap; }
+    .dashboard-filters { display:flex; align-items:center; gap:8px; flex-wrap:wrap; background:#f8fafc; padding:8px 12px; border-radius:6px; border:1px solid #e2e8f0; margin-bottom:12px; }
+    .dashboard-filters label { font-size:0.8rem; color:#475569; font-weight:bold; margin:0; }
+    .dashboard-filters input[type="date"] { padding:5px 8px; font-size:0.85rem; }
     .dashboard-actions { display:flex; gap:8px; flex-wrap:wrap; }
     .dash-btn { padding:6px 12px; border:none; border-radius:5px; cursor:pointer; font-size:0.82rem; font-weight:bold; background:#e0f2fe; color:var(--primary-dark); transition:0.2s; }
     .dash-btn:hover { background:#bae6fd; }
+    .dash-btn.primary { background:var(--primary); color:#fff; }
+    .dash-btn.primary:hover { background:var(--primary-dark); }
     .kpi-grid { display:grid; grid-template-columns:repeat(auto-fit,minmax(190px,1fr)); gap:12px; }
     .kpi-card { background:#f8fafc; border:1px solid #e2e8f0; border-radius:8px; padding:12px 14px; border-right:4px solid var(--primary); }
     .kpi-card.green { border-right-color:var(--success); background:#f0fdf4; }
@@ -112,11 +117,19 @@
         <span id="dash-period-badge" style="font-size:0.78rem; background:#e2e8f0; color:#334155; padding:2px 8px; border-radius:4px;">الشهر الحالي</span>
       </h3>
       <div class="dashboard-actions">
-        <button type="button" class="dash-btn" onclick="loadDashboardSummary()">تحديث الإحصائيات</button>
         <button type="button" class="dash-btn" onclick="switchTab('tab-daily')">+ تسجيل حركة يومية</button>
         <button type="button" class="dash-btn" onclick="switchTab('tab-summary'); generateManagementSummary();">عرض المسير المجمع</button>
       </div>
     </div>
+
+    <div class="dashboard-filters">
+      <label for="dash_from_date">من تاريخ:</label>
+      <input type="date" id="dash_from_date">
+      <label for="dash_to_date">إلى تاريخ:</label>
+      <input type="date" id="dash_to_date">
+      <button type="button" class="dash-btn primary" onclick="loadDashboardSummary()">تطبيق / تحديث الإحصائيات</button>
+    </div>
+
     <div class="kpi-grid">
       <div class="kpi-card slate">
         <div class="kpi-label">الأطباء المسجلون</div>
@@ -126,20 +139,20 @@
       <div class="kpi-card amber">
         <div class="kpi-label">أجر التواجد والورديات</div>
         <div class="kpi-value" id="kpi-shifts-total">0.00 ج.م</div>
-        <div class="kpi-sub" id="kpi-shifts-count">0 وردية / يوم هذا الشهر</div>
+        <div class="kpi-sub" id="kpi-shifts-count">0 وردية / يوم في الفترة</div>
       </div>
       <div class="kpi-card green">
         <div class="kpi-label">كشوفات العيادات الخارجية</div>
         <div class="kpi-value" id="kpi-clinics-total">0.00 ج.م</div>
-        <div class="kpi-sub" id="kpi-clinics-count">0 كشف مسجل هذا الشهر</div>
+        <div class="kpi-sub" id="kpi-clinics-count">0 كشف مسجل في الفترة</div>
       </div>
       <div class="kpi-card">
         <div class="kpi-label">العمليات والأسنان والإجراءات</div>
         <div class="kpi-value" id="kpi-surgs-total">0.00 ج.م</div>
-        <div class="kpi-sub" id="kpi-surgs-count">0 حالة مسجلة هذا الشهر</div>
+        <div class="kpi-sub" id="kpi-surgs-count">0 حالة مسجلة في الفترة</div>
       </div>
       <div class="kpi-card dark">
-        <div class="kpi-label">صافي الأتعاب المستحقة (الشهر)</div>
+        <div class="kpi-label">صافي الأتعاب المستحقة (الفترة)</div>
         <div class="kpi-value" id="kpi-grand-net" style="color:var(--primary-dark);">0.00 ج.م</div>
         <div class="kpi-sub" id="kpi-adj-sub">بدلات: 0.00 | استقطاعات: 0.00</div>
       </div>
@@ -638,15 +651,24 @@
   async function loadDashboardSummary() {
     try {
       const today = new Date().toISOString().split('T')[0];
-      const monthStart = today.slice(0, 8) + '01';
-      document.getElementById('dash-period-badge').innerText = `من ${monthStart} إلى ${today}`;
+      const defaultStart = today.slice(0, 8) + '01';
+      const fromInput = document.getElementById('dash_from_date');
+      const toInput = document.getElementById('dash_to_date');
+
+      const fromDate = fromInput.value || defaultStart;
+      const toDate = toInput.value || today;
+
+      if (!fromInput.value) fromInput.value = fromDate;
+      if (!toInput.value) toInput.value = toDate;
+
+      document.getElementById('dash-period-badge').innerText = `من ${fromDate} إلى ${toDate}`;
 
       const [docsRes, shiftsRes, surgRes, clinicRes, adjRes] = await Promise.all([
         client.from('doctors').select('id'),
-        client.from('doctor_shifts').select('shift_date, days_count, shift_calculated_amount').gte('shift_date', monthStart).lte('shift_date', today),
-        client.from('surgical_procedures').select('procedure_date, doctor_share_amount').gte('procedure_date', monthStart).lte('procedure_date', today),
-        client.from('clinic_visits').select('visit_date, doctor_share_amount').gte('visit_date', monthStart).lte('visit_date', today),
-        client.from('doctor_adjustments').select('entry_date, item_type, adjustment_type, amount').gte('entry_date', monthStart).lte('entry_date', today)
+        client.from('doctor_shifts').select('shift_date, days_count, shift_calculated_amount').gte('shift_date', fromDate).lte('shift_date', toDate),
+        client.from('surgical_procedures').select('procedure_date, doctor_share_amount').gte('procedure_date', fromDate).lte('procedure_date', toDate),
+        client.from('clinic_visits').select('visit_date, doctor_share_amount').gte('visit_date', fromDate).lte('visit_date', toDate),
+        client.from('doctor_adjustments').select('entry_date, item_type, adjustment_type, amount').gte('entry_date', fromDate).lte('entry_date', toDate)
       ]);
 
       const docsCount = (docsRes.data || []).length;
@@ -676,11 +698,11 @@
 
       document.getElementById('kpi-doctors-count').innerText = docsCount;
       document.getElementById('kpi-shifts-total').innerText = shiftTotal.toFixed(2) + ' ج.م';
-      document.getElementById('kpi-shifts-count').innerText = `${shiftDays} وردية / يوم هذا الشهر`;
+      document.getElementById('kpi-shifts-count').innerText = `${shiftDays} وردية / يوم في الفترة`;
       document.getElementById('kpi-clinics-total').innerText = clinicTotal.toFixed(2) + ' ج.م';
-      document.getElementById('kpi-clinics-count').innerText = `${clinics.length} كشف مسجل هذا الشهر`;
+      document.getElementById('kpi-clinics-count').innerText = `${clinics.length} كشف مسجل في الفترة`;
       document.getElementById('kpi-surgs-total').innerText = surgTotal.toFixed(2) + ' ج.م';
-      document.getElementById('kpi-surgs-count').innerText = `${surgs.length} حالة مسجلة هذا الشهر`;
+      document.getElementById('kpi-surgs-count').innerText = `${surgs.length} حالة مسجلة في الفترة`;
       document.getElementById('kpi-grand-net').innerText = grandNet.toFixed(2) + ' ج.م';
       document.getElementById('kpi-adj-sub').innerText = `بدلات: ${allowTotal.toFixed(2)} | استقطاعات: ${deductTotal.toFixed(2)}`;
     } catch (err) {
@@ -1536,11 +1558,14 @@
     loadUsersForLogin();
     loadDoctorsDropdown();
     const today = new Date().toISOString().split('T')[0];
+    const monthStart = today.slice(0, 8) + '01';
+    if (document.getElementById('dash_from_date')) document.getElementById('dash_from_date').value = monthStart;
+    if (document.getElementById('dash_to_date')) document.getElementById('dash_to_date').value = today;
     if (document.getElementById('act_date')) document.getElementById('act_date').value = today;
     if (document.getElementById('adj_date')) document.getElementById('adj_date').value = today;
-    if (document.getElementById('sheet_from_date')) document.getElementById('sheet_from_date').value = today.slice(0, 8) + '01';
+    if (document.getElementById('sheet_from_date')) document.getElementById('sheet_from_date').value = monthStart;
     if (document.getElementById('sheet_to_date')) document.getElementById('sheet_to_date').value = today;
-    if (document.getElementById('sum_from_date')) document.getElementById('sum_from_date').value = today.slice(0, 8) + '01';
+    if (document.getElementById('sum_from_date')) document.getElementById('sum_from_date').value = monthStart;
     if (document.getElementById('sum_to_date')) document.getElementById('sum_to_date').value = today;
   };
 </script>
