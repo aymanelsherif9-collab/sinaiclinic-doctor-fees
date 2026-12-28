@@ -509,7 +509,13 @@
         <div class="grid">
           <div class="form-group"><label>كود الطبيب:</label><input type="text" id="cd_code" placeholder="DOC-108" required></div>
           <div class="form-group"><label>الاسم الكامل:</label><input type="text" id="cd_name" placeholder="اسم الطبيب كاملاً" required></div>
-          <div class="form-group"><label>القسم الطبي:</label><select id="cd_dept" required></select></div>
+          <div class="form-group">
+  <label>القسم الطبي:</label>
+  <div style="display:flex; gap:6px;">
+    <select id="cd_dept" required style="flex:1;"></select>
+    <button type="button" class="dash-btn primary" style="white-space:nowrap; padding:6px 10px;" onclick="addNewDepartment()">+ تخصص</button>
+  </div>
+</div>
           <div class="form-group">
             <label>الدرجة المهنية:</label>
             <select id="cd_tier">
