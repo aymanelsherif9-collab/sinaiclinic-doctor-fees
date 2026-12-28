@@ -492,7 +492,10 @@
           <option value="">-- اضغط هنا لاختيار الطبيب --</option>
         </select>
       </div>
-      <button type="button" class="submit-btn" style="background:#0284c7; padding:8px 16px; font-size:0.85rem;" onclick="resetContractFormForNewDoctor()">+ تسجيل طبيب جديد</button>
+      <div style="display:flex; gap:8px; flex-wrap:wrap;">
+  <button type="button" class="submit-btn" style="background:#0284c7; padding:8px 16px; font-size:0.85rem;" onclick="resetContractFormForNewDoctor()">+ تسجيل طبيب جديد</button>
+  <button type="button" class="submit-btn" style="background:#dc2626; padding:8px 16px; font-size:0.85rem;" onclick="deleteSelectedDoctor()">حذف الطبيب المحدد</button>
+</div>
     </div>
 
     <div id="load-status-banner" style="display:none; padding:8px 12px; border-radius:6px; margin-bottom:12px; font-weight:bold; font-size:0.9rem;"></div>
