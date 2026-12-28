@@ -6,7 +6,7 @@
   <title>نظام إدارة أتعاب الأطباء - سيناء كلينك</title>
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
   <style>
-    :root { --primary:#0284c7; --primary-dark:#0369a1; --bg:#f8fafc; --card-bg:#ffffff; --text:#1e293b; --border:#cbd5e1; --danger:#dc2626; --success:#16a34a; }
+    :root { --primary:#0284c7; --primary-dark:#0369a1; --bg:#f8fafc; --card-bg:#ffffff; --text:#1e293b; --border:#cbd5e1; --danger:#dc2626; --success:#16a34a; --warning:#d97706; }
     body { font-family:'Segoe UI',Tahoma,Geneva,Verdana,sans-serif; background:var(--bg); color:var(--text); margin:0; padding:15px; }
     .container { max-width:1280px; margin:0 auto; }
     header { background:var(--card-bg); padding:15px 20px; border-radius:10px; box-shadow:0 2px 4px rgba(0,0,0,0.05); margin-bottom:15px; display:flex; justify-content:space-between; align-items:center; border-right:5px solid var(--primary); }
@@ -28,6 +28,24 @@
     .status-msg { margin-top:10px; padding:10px; border-radius:5px; display:none; }
     .status-success { background:#dcfce7; color:#15803d; }
     .status-error { background:#fee2e2; color:#b91c1c; }
+
+    /* Dashboard Summary Styles */
+    .dashboard-panel { background:var(--card-bg); padding:15px 20px; border-radius:10px; box-shadow:0 2px 6px rgba(0,0,0,0.05); margin-bottom:15px; border-top:4px solid var(--primary); }
+    .dashboard-header { display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:10px; margin-bottom:12px; }
+    .dashboard-title { margin:0; font-size:1.05rem; color:var(--primary-dark); display:flex; align-items:center; gap:8px; }
+    .dashboard-actions { display:flex; gap:8px; flex-wrap:wrap; }
+    .dash-btn { padding:6px 12px; border:none; border-radius:5px; cursor:pointer; font-size:0.82rem; font-weight:bold; background:#e0f2fe; color:var(--primary-dark); transition:0.2s; }
+    .dash-btn:hover { background:#bae6fd; }
+    .kpi-grid { display:grid; grid-template-columns:repeat(auto-fit,minmax(190px,1fr)); gap:12px; }
+    .kpi-card { background:#f8fafc; border:1px solid #e2e8f0; border-radius:8px; padding:12px 14px; border-right:4px solid var(--primary); }
+    .kpi-card.green { border-right-color:var(--success); background:#f0fdf4; }
+    .kpi-card.amber { border-right-color:var(--warning); background:#fffbeb; }
+    .kpi-card.slate { border-right-color:#475569; background:#f1f5f9; }
+    .kpi-card.dark { border-right-color:#0f172a; background:#e0f2fe; }
+    .kpi-label { font-size:0.8rem; color:#475569; font-weight:600; margin-bottom:4px; }
+    .kpi-value { font-size:1.25rem; font-weight:bold; color:#0f172a; }
+    .kpi-sub { font-size:0.75rem; color:#64748b; margin-top:4px; }
+
     #login-overlay { position:fixed; inset:0; background:rgba(15,23,42,0.7); display:flex; align-items:center; justify-content:center; z-index:9999; }
     .login-box { background:#fff; padding:30px; border-radius:12px; width:90%; max-width:400px; box-shadow:0 10px 25px rgba(0,0,0,0.2); border-top:5px solid var(--primary); }
     .matrix-table { width:100%; border-collapse:collapse; margin-top:10px; font-size:0.85rem; }
@@ -46,7 +64,7 @@
     .signature-slot { border-top:1px solid #000; padding-top:8px; }
     @media print {
       body { background:#fff; padding:0; }
-      .no-print,header,.tabs,button,.col-action,#login-overlay { display:none !important; }
+      .no-print,header,.tabs,button,.col-action,#login-overlay,.dashboard-panel { display:none !important; }
       .card { display:none !important; }
       .card.active { display:block !important; box-shadow:none; padding:0; }
       .page-break { page-break-before:always; }
@@ -85,6 +103,48 @@
       <button class="submit-btn" style="background:#dc2626; padding:6px 12px; font-size:0.8rem;" onclick="logout()">تسجيل خروج</button>
     </div>
   </header>
+
+  <!-- لوحة الملخص الافتتاحية (Dashboard) -->
+  <section class="dashboard-panel no-print" id="dashboard-panel">
+    <div class="dashboard-header">
+      <h3 class="dashboard-title">
+        <span>لوحة الملخص الافتتاحية</span>
+        <span id="dash-period-badge" style="font-size:0.78rem; background:#e2e8f0; color:#334155; padding:2px 8px; border-radius:4px;">الشهر الحالي</span>
+      </h3>
+      <div class="dashboard-actions">
+        <button type="button" class="dash-btn" onclick="loadDashboardSummary()">تحديث الإحصائيات</button>
+        <button type="button" class="dash-btn" onclick="switchTab('tab-daily')">+ تسجيل حركة يومية</button>
+        <button type="button" class="dash-btn" onclick="switchTab('tab-summary'); generateManagementSummary();">عرض المسير المجمع</button>
+      </div>
+    </div>
+    <div class="kpi-grid">
+      <div class="kpi-card slate">
+        <div class="kpi-label">الأطباء المسجلون</div>
+        <div class="kpi-value" id="kpi-doctors-count">0</div>
+        <div class="kpi-sub">إجمالي العقود النشطة بالنظام</div>
+      </div>
+      <div class="kpi-card amber">
+        <div class="kpi-label">أجر التواجد والورديات</div>
+        <div class="kpi-value" id="kpi-shifts-total">0.00 ج.م</div>
+        <div class="kpi-sub" id="kpi-shifts-count">0 وردية / يوم هذا الشهر</div>
+      </div>
+      <div class="kpi-card green">
+        <div class="kpi-label">كشوفات العيادات الخارجية</div>
+        <div class="kpi-value" id="kpi-clinics-total">0.00 ج.م</div>
+        <div class="kpi-sub" id="kpi-clinics-count">0 كشف مسجل هذا الشهر</div>
+      </div>
+      <div class="kpi-card">
+        <div class="kpi-label">العمليات والأسنان والإجراءات</div>
+        <div class="kpi-value" id="kpi-surgs-total">0.00 ج.م</div>
+        <div class="kpi-sub" id="kpi-surgs-count">0 حالة مسجلة هذا الشهر</div>
+      </div>
+      <div class="kpi-card dark">
+        <div class="kpi-label">صافي الأتعاب المستحقة (الشهر)</div>
+        <div class="kpi-value" id="kpi-grand-net" style="color:var(--primary-dark);">0.00 ج.م</div>
+        <div class="kpi-sub" id="kpi-adj-sub">بدلات: 0.00 | استقطاعات: 0.00</div>
+      </div>
+    </div>
+  </section>
 
   <div class="tabs no-print">
     <button class="tab-btn active" id="btn-tab-contract" onclick="switchTab('tab-contract')">إعداد ملف الطبيب والعقد الشامل</button>
@@ -575,6 +635,59 @@
   let appUsersList = [], currentUser = null, customProceduresList = [], doctorsList = [], departmentsList = [];
   let activeDoctorContract = null, activeDoctorSurgeryRates = [], activeDoctorProcedures = [], latestSummaryData = [];
 
+  async function loadDashboardSummary() {
+    try {
+      const today = new Date().toISOString().split('T')[0];
+      const monthStart = today.slice(0, 8) + '01';
+      document.getElementById('dash-period-badge').innerText = `من ${monthStart} إلى ${today}`;
+
+      const [docsRes, shiftsRes, surgRes, clinicRes, adjRes] = await Promise.all([
+        client.from('doctors').select('id'),
+        client.from('doctor_shifts').select('shift_date, days_count, shift_calculated_amount').gte('shift_date', monthStart).lte('shift_date', today),
+        client.from('surgical_procedures').select('procedure_date, doctor_share_amount').gte('procedure_date', monthStart).lte('procedure_date', today),
+        client.from('clinic_visits').select('visit_date, doctor_share_amount').gte('visit_date', monthStart).lte('visit_date', today),
+        client.from('doctor_adjustments').select('entry_date, item_type, adjustment_type, amount').gte('entry_date', monthStart).lte('entry_date', today)
+      ]);
+
+      const docsCount = (docsRes.data || []).length;
+      const shifts = shiftsRes.data || [];
+      const surgs = surgRes.data || [];
+      const clinics = clinicRes.data || [];
+      const adjs = adjRes.data || [];
+
+      let shiftDays = 0, shiftTotal = 0;
+      shifts.forEach(s => { shiftDays += parseFloat(s.days_count || 1); shiftTotal += parseFloat(s.shift_calculated_amount || 0); });
+
+      let clinicTotal = 0;
+      clinics.forEach(c => { clinicTotal += parseFloat(c.doctor_share_amount || 0); });
+
+      let surgTotal = 0;
+      surgs.forEach(s => { surgTotal += parseFloat(s.doctor_share_amount || 0); });
+
+      let allowTotal = 0, deductTotal = 0;
+      adjs.forEach(a => {
+        const amt = parseFloat(a.amount || 0);
+        const t = (a.item_type || a.adjustment_type || '').toUpperCase();
+        if (['ALLOWANCE', 'BONUS', 'ADDITION'].includes(t)) allowTotal += amt;
+        else deductTotal += amt;
+      });
+
+      const grandNet = (shiftTotal + clinicTotal + surgTotal + allowTotal) - deductTotal;
+
+      document.getElementById('kpi-doctors-count').innerText = docsCount;
+      document.getElementById('kpi-shifts-total').innerText = shiftTotal.toFixed(2) + ' ج.م';
+      document.getElementById('kpi-shifts-count').innerText = `${shiftDays} وردية / يوم هذا الشهر`;
+      document.getElementById('kpi-clinics-total').innerText = clinicTotal.toFixed(2) + ' ج.م';
+      document.getElementById('kpi-clinics-count').innerText = `${clinics.length} كشف مسجل هذا الشهر`;
+      document.getElementById('kpi-surgs-total').innerText = surgTotal.toFixed(2) + ' ج.م';
+      document.getElementById('kpi-surgs-count').innerText = `${surgs.length} حالة مسجلة هذا الشهر`;
+      document.getElementById('kpi-grand-net').innerText = grandNet.toFixed(2) + ' ج.م';
+      document.getElementById('kpi-adj-sub').innerText = `بدلات: ${allowTotal.toFixed(2)} | استقطاعات: ${deductTotal.toFixed(2)}`;
+    } catch (err) {
+      console.error('Dashboard load error:', err);
+    }
+  }
+
   function adjustTheatreFields(role) {
     const isSurgeon = (role === 'SURGEON');
     document.getElementById('surgeon-matrix-box').style.display = isSurgeon ? 'block' : 'none';
@@ -851,6 +964,7 @@
       onProcedureSelectChange();
       calculateClinicShare();
       calculateShiftTotal();
+      await loadDashboardSummary();
     } catch(err) {
       msg.innerText = 'خطأ: ' + err.message;
       msg.className = 'status-msg status-error';
@@ -891,6 +1005,7 @@
       document.getElementById('adj_amount').value = '';
       document.getElementById('adj_desc').value = '';
       await loadDoctorAdjustmentsTable(docId);
+      await loadDashboardSummary();
     } catch(err) {
       msg.innerText = 'خطأ في الحفظ: ' + err.message;
       msg.className = 'status-msg status-error';
@@ -945,6 +1060,7 @@
       } else {
         await generateOfficialStatement();
       }
+      await loadDashboardSummary();
     } catch(err) {
       alert('تعذر حذف السجل: ' + err.message);
     }
@@ -1370,6 +1486,7 @@
       msg.className = 'status-msg status-success'; msg.style.display = 'block';
       await loadDoctorsDropdown();
       document.getElementById('edit_doctor_select').value = docId;
+      await loadDashboardSummary();
     } catch(err) {
       msg.innerText = 'خطأ: ' + err.message; msg.className = 'status-msg status-error'; msg.style.display = 'block';
     }
@@ -1394,6 +1511,7 @@
       document.getElementById('app-container').style.display = 'block';
       document.getElementById('current-user-badge').innerText = `${user.full_name} (${user.role})`;
       loadDoctorsDropdown();
+      loadDashboardSummary();
     } else {
       document.getElementById('login-error').style.display = 'block';
     }
