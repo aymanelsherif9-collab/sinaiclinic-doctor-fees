@@ -555,13 +555,14 @@
       <div class="section-box">
         <h4 class="section-title">1. البيانات الوظيفية والدرجة المهنية</h4>
         <div class="grid">
-          <div class="form-group"><label>كود الطبيب:</label><input type="text" id="cd_code" placeholder="DOC-108" required></div>
-          <div class="form-group"><label>الاسم الكامل:</label><input type="text" id="cd_name" placeholder="اسم الطبيب كاملاً" required></div>
+          <div class="form-group"><label>كود الطبيب (قابل للتعديل - غير مكرر):</label><input type="text" id="cd_code" placeholder="DOC-108" required></div>
+          <div class="form-group"><label>الاسم الكامل (غير مكرر):</label><input type="text" id="cd_name" placeholder="اسم الطبيب كاملاً" required></div>
           <div class="form-group" style="grid-column: span 2;">
             <label>القسم الطبي / التخصص:</label>
             <div style="display:flex; gap:6px; flex-wrap:wrap;">
               <select id="cd_dept" required style="flex:1; min-width:200px;"></select>
               <button type="button" class="dash-btn primary" style="white-space:nowrap; padding:6px 12px;" onclick="addNewDepartment()">+ تخصص جديد</button>
+              <button type="button" class="dash-btn" style="white-space:nowrap; padding:6px 12px;" onclick="editSelectedDepartment()">تعديل تخصص</button>
               <button type="button" class="dash-btn danger" style="white-space:nowrap; padding:6px 12px;" onclick="deleteSelectedDepartment()">حذف تخصص</button>
             </div>
           </div>
@@ -1088,7 +1089,8 @@
   }
 
   function formatDeptOption(dp) {
-    return `<option value="${dp.id}">${dp.name}</option>`;
+    const codeVal = (dp.dept_code || '').trim();
+    return `<option value="${dp.id}">${codeVal ? `[${codeVal}] ` : ''}${dp.name}</option>`;
   }
 
   function filterEditDoctorSelect() {
@@ -1268,19 +1270,33 @@
   }
 
   async function addNewDepartment() {
-    const deptName = prompt('أدخل اسم التخصص أو القسم الطبي الجديد (مثال: أنف وأذن / جلدية / علاج طبيعي):');
+    const deptName = prompt('أدخل اسم التخصص أو القسم الطبي الجديد (مثال: جراحة عامة / باطنة / أطفال):');
     if (!deptName || !deptName.trim()) return;
     const cleanName = deptName.trim();
 
-    const exists = departmentsList.find(d => (d.name || '').trim() === cleanName);
-    if (exists) {
-      document.getElementById('cd_dept').value = String(exists.id);
+    const existsName = departmentsList.find(d => (d.name || '').trim().toLowerCase() === cleanName.toLowerCase());
+    if (existsName) {
+      document.getElementById('cd_dept').value = String(existsName.id);
       alert(`التخصص "${cleanName}" موجود بالفعل وتم تحديده لك.`);
       return;
     }
 
+    const deptCodeInput = prompt('أدخل كود التخصص يدوياً (مثال: SURG-01 أو 101):', '');
+    if (deptCodeInput === null) return;
+    const cleanCode = deptCodeInput.trim();
+    if (!cleanCode) {
+      alert('يجب إدخال كود للتخصص.');
+      return;
+    }
+
+    const existsCode = departmentsList.find(d => (d.dept_code || '').trim().toLowerCase() === cleanCode.toLowerCase());
+    if (existsCode) {
+      alert(`كود التخصص "${cleanCode}" مستخدم بالفعل للتخصص: "${existsCode.name}". يرجى اختيار كود آخر.`);
+      return;
+    }
+
     try {
-      const { data, error } = await client.from('departments').insert([{ name: cleanName }]).select();
+      const { data, error } = await client.from('departments').insert([{ name: cleanName, dept_code: cleanCode }]).select();
       if (error) throw error;
 
       const newDept = data[0];
@@ -1288,10 +1304,48 @@
       const deptSelect = document.getElementById('cd_dept');
       deptSelect.innerHTML = departmentsList.map(formatDeptOption).join('');
       deptSelect.value = String(newDept.id);
+      filterEditDoctorSelect();
 
-      alert(`تمت إضافة التخصص "${cleanName}" بنجاح وتحديده في العقد.`);
+      alert(`تمت إضافة التخصص "${cleanName}" بكود (${cleanCode}) بنجاح.`);
     } catch (err) {
       alert('تعذر إضافة التخصص: ' + err.message);
+    }
+  }
+
+  async function editSelectedDepartment() {
+    const deptSelect = document.getElementById('cd_dept');
+    const deptId = deptSelect ? deptSelect.value : '';
+    if (!deptId) { alert('يرجى اختيار التخصص أولاً.'); return; }
+
+    const dept = departmentsList.find(d => String(d.id) === String(deptId));
+    if (!dept) return;
+
+    const newNameInput = prompt('تعديل اسم التخصص:', dept.name || '');
+    if (newNameInput === null || !newNameInput.trim()) return;
+    const cleanName = newNameInput.trim();
+
+    const newCodeInput = prompt('تعديل كود التخصص:', dept.dept_code || '');
+    if (newCodeInput === null || !newCodeInput.trim()) return;
+    const cleanCode = newCodeInput.trim();
+
+    const dupName = departmentsList.find(d => String(d.id) !== String(deptId) && (d.name || '').trim().toLowerCase() === cleanName.toLowerCase());
+    if (dupName) { alert(`اسم التخصص "${cleanName}" مستخدم بالفعل.`); return; }
+
+    const dupCode = departmentsList.find(d => String(d.id) !== String(deptId) && (d.dept_code || '').trim().toLowerCase() === cleanCode.toLowerCase());
+    if (dupCode) { alert(`كود التخصص "${cleanCode}" مستخدم بالفعل للتخصص: "${dupCode.name}".`); return; }
+
+    try {
+      const { error } = await client.from('departments').update({ name: cleanName, dept_code: cleanCode }).eq('id', deptId);
+      if (error) throw error;
+
+      dept.name = cleanName;
+      dept.dept_code = cleanCode;
+      deptSelect.innerHTML = departmentsList.map(formatDeptOption).join('');
+      deptSelect.value = String(deptId);
+      filterEditDoctorSelect();
+      alert(`تم تحديث التخصص بنجاح: [${cleanCode}] ${cleanName}`);
+    } catch (err) {
+      alert('تعذر تعديل التخصص: ' + err.message);
     }
   }
 
@@ -2090,9 +2144,31 @@
     try {
       const editDocId = document.getElementById('editing_doc_id').value;
       const selectedDeptVal = document.getElementById('cd_dept').value;
+      const cleanDocCode = (document.getElementById('cd_code').value || '').trim();
+      const cleanDocName = (document.getElementById('cd_name').value || '').trim();
+      const docIdParsed = editDocId ? parseInt(editDocId, 10) : null;
+
+      // التحقق من عدم تكرار كود الطبيب (مع السماح بتعديل كود الطبيب الحالي لكود غير مستخدم)
+      const duplicateCode = doctorsList.find(d =>
+        String(d.id) !== String(docIdParsed || '') &&
+        (d.doctor_code || '').trim().toLowerCase() === cleanDocCode.toLowerCase()
+      );
+      if (duplicateCode) {
+        throw new Error(`كود الطبيب "${cleanDocCode}" مسجل بالفعل للطبيب: ${duplicateCode.full_name}. يرجى إدخال كود آخر.`);
+      }
+
+      // التحقق من عدم تكرار اسم الطبيب
+      const duplicateName = doctorsList.find(d =>
+        String(d.id) !== String(docIdParsed || '') &&
+        (d.full_name || '').trim().toLowerCase() === cleanDocName.toLowerCase()
+      );
+      if (duplicateName) {
+        throw new Error(`اسم الطبيب "${cleanDocName}" مسجل بالفعل بكود (${duplicateName.doctor_code}). يرجى التحقق لمنع التكرار.`);
+      }
+
       const docPayload = {
-        doctor_code: document.getElementById('cd_code').value,
-        full_name: document.getElementById('cd_name').value,
+        doctor_code: cleanDocCode,
+        full_name: cleanDocName,
         department_id: selectedDeptVal ? parseInt(selectedDeptVal, 10) : null,
         professional_tier: document.getElementById('cd_tier').value,
         role_in_theatre: document.getElementById('cd_role').value,
@@ -2107,7 +2183,7 @@
         bank_name: document.getElementById('cd_bank').value
       };
 
-      let docId = editDocId ? parseInt(editDocId, 10) : null;
+      let docId = docIdParsed;
       if (docId) {
         const { error: updErr } = await client.from('doctors').update(docPayload).eq('id', docId);
         if (updErr) throw updErr;
