@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>نظام إدارة أتعاب الأطباء - سيناء كلينك</title>
+  <title>نظام إدارة أتعاب الأطباء - مستشفى سيناء كلينك</title>
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
   <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
   <style>
@@ -183,6 +183,8 @@
     .dash-btn:hover { background: #bae6fd; }
     .dash-btn.primary { background: var(--primary); color: #fff; }
     .dash-btn.primary:hover { background: var(--primary-dark); }
+    .dash-btn.danger { background: #fee2e2; color: #b91c1c; border: 1px solid #fca5a5; }
+    .dash-btn.danger:hover { background: #dc2626; color: #fff; }
     .dash-btn.preset { background: #e2e8f0; color: #1e293b; font-size: 0.78rem; padding: 5px 10px; }
     .dash-btn.preset:hover { background: #cbd5e1; }
 
@@ -283,51 +285,90 @@
       margin-right: 5px;
     }
 
+    /* Official Reports & Letterhead */
     .official-sheet {
       border: 2px solid #0f172a;
-      padding: 25px;
+      padding: 22px 25px;
       background: #fff;
       margin-top: 15px;
       color: #000;
     }
+    .report-letterhead {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      border-bottom: 3px double #0f172a;
+      padding-bottom: 12px;
+      margin-bottom: 14px;
+      gap: 15px;
+      flex-wrap: wrap;
+    }
+    .lh-right h2 { margin: 0; font-size: 1.35rem; color: #0369a1; }
+    .lh-right p { margin: 3px 0 0 0; font-size: 0.85rem; color: #334155; font-weight: 600; }
+    .lh-center { text-align: center; }
+    .lh-logo-badge {
+      display: inline-block;
+      border: 2px solid #0369a1;
+      background: #e0f2fe;
+      color: #0369a1;
+      padding: 6px 14px;
+      border-radius: 8px;
+      font-weight: bold;
+      font-size: 0.9rem;
+      letter-spacing: 0.5px;
+    }
+    .lh-left { text-align: left; font-size: 0.82rem; color: #334155; line-height: 1.5; }
     .sheet-title {
       text-align: center;
-      font-size: 1.25rem;
+      font-size: 1.15rem;
       font-weight: bold;
-      border: 2px solid #0f172a;
-      padding: 8px;
-      margin-bottom: 15px;
-      background: #f8fafc;
+      border: 1.5px solid #0f172a;
+      padding: 7px;
+      margin-bottom: 14px;
+      background: #f1f5f9;
     }
     .sheet-meta {
       display: flex;
       justify-content: space-between;
-      margin-bottom: 15px;
+      margin-bottom: 14px;
       font-weight: bold;
-      font-size: 0.95rem;
+      font-size: 0.92rem;
       flex-wrap: wrap;
       gap: 8px;
+      background: #f8fafc;
+      padding: 8px 12px;
+      border: 1px solid #cbd5e1;
+      border-radius: 4px;
     }
 
-    table.official-table { width: 100%; border-collapse: collapse; margin-bottom: 20px; }
+    table.official-table { width: 100%; border-collapse: collapse; margin-bottom: 18px; }
     table.official-table th, table.official-table td {
       border: 1px solid #334155;
-      padding: 8px;
+      padding: 7px 8px;
       text-align: center;
-      font-size: 0.9rem;
+      font-size: 0.88rem;
     }
-    table.official-table th { background: #f1f5f9; font-weight: bold; }
+    table.official-table th { background: #e2e8f0; font-weight: bold; color: #0f172a; }
 
     .signatures-grid {
       display: grid;
       grid-template-columns: repeat(5, 1fr);
       gap: 10px;
-      margin-top: 40px;
+      margin-top: 38px;
       text-align: center;
       font-size: 0.85rem;
       font-weight: bold;
     }
     .signature-slot { border-top: 1px solid #000; padding-top: 8px; }
+    .report-footer-note {
+      margin-top: 20px;
+      border-top: 1px dashed #94a3b8;
+      padding-top: 6px;
+      font-size: 0.75rem;
+      color: #64748b;
+      display: flex;
+      justify-content: space-between;
+    }
 
     /* Print Optimization */
     @media print {
@@ -337,7 +378,7 @@
         color: #000 !important;
         padding: 0 !important;
         margin: 0 !important;
-        font-size: 11pt;
+        font-size: 10.5pt;
         -webkit-print-color-adjust: exact;
         print-color-adjust: exact;
       }
@@ -354,23 +395,24 @@
         box-shadow: none !important;
         page-break-inside: avoid;
       }
+      .report-letterhead { border-bottom: 2px double #000 !important; padding-bottom: 8px !important; margin-bottom: 10px !important; }
       .sheet-title {
-        font-size: 1.1rem !important;
-        padding: 6px !important;
+        font-size: 1.05rem !important;
+        padding: 5px !important;
         margin-bottom: 10px !important;
         background: #f1f5f9 !important;
         border: 1.5px solid #000 !important;
       }
-      .sheet-meta { font-size: 0.85rem !important; margin-bottom: 10px !important; }
+      .sheet-meta { font-size: 0.82rem !important; margin-bottom: 10px !important; border: 1px solid #000 !important; }
       table.official-table { width: 100% !important; margin-bottom: 12px !important; page-break-inside: auto; }
       table.official-table thead { display: table-header-group; }
       table.official-table tr { page-break-inside: avoid; page-break-after: auto; }
       table.official-table th, table.official-table td {
-        padding: 5px 6px !important;
-        font-size: 0.8rem !important;
+        padding: 4px 6px !important;
+        font-size: 0.78rem !important;
         border: 1px solid #000 !important;
       }
-      .signatures-grid { margin-top: 25px !important; font-size: 0.78rem !important; page-break-inside: avoid; }
+      .signatures-grid { margin-top: 22px !important; font-size: 0.76rem !important; page-break-inside: avoid; }
       .page-break { page-break-before: always; margin-top: 0 !important; }
     }
   </style>
@@ -485,17 +527,23 @@
 
   <!-- 1. إعداد ملف الطبيب والعقد الشامل -->
   <div id="tab-contract" class="card active">
-    <div style="background:#e0f2fe; border:2px solid #0284c7; padding:12px 15px; border-radius:8px; margin-bottom:15px; display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:10px;">
-      <div style="display:flex; align-items:center; gap:10px; flex:1; min-width:280px;">
-        <label style="font-weight:bold; color:#0369a1; font-size:0.95rem; white-space:nowrap;">تعديل عقد طبيب مسجل مسبقاً:</label>
-        <select id="edit_doctor_select" onchange="fetchAndPopulateDoctorContract(this.value)" style="font-weight:bold; font-size:0.95rem; width:100%; max-width:350px; background:#fff; border:2px solid #0284c7;">
+    <div style="background:#e0f2fe; border:2px solid #0284c7; padding:12px 15px; border-radius:8px; margin-bottom:15px; display:flex; flex-direction:column; gap:10px;">
+      <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:10px;">
+        <div style="display:flex; align-items:center; gap:8px; flex:1; min-width:260px;">
+          <label style="font-weight:bold; color:#0369a1; font-size:0.9rem; white-space:nowrap;">بحث سريع:</label>
+          <input type="text" id="search_doctor_input" oninput="filterEditDoctorSelect()" placeholder="ابحث باسم الطبيب، الكود، أو التخصص..." style="width:100%; max-width:340px; background:#fff; border:1px solid #0284c7;">
+        </div>
+        <div style="display:flex; gap:8px; flex-wrap:wrap;">
+          <button type="button" class="submit-btn" style="background:#0284c7; padding:8px 16px; font-size:0.85rem;" onclick="resetContractFormForNewDoctor()">+ تسجيل طبيب جديد</button>
+          <button type="button" class="submit-btn" style="background:#dc2626; padding:8px 16px; font-size:0.85rem;" onclick="deleteSelectedDoctor()">حذف الطبيب المحدد</button>
+        </div>
+      </div>
+      <div style="display:flex; align-items:center; gap:10px; flex-wrap:wrap;">
+        <label style="font-weight:bold; color:#0369a1; font-size:0.92rem; white-space:nowrap;">تعديل عقد طبيب مسجل:</label>
+        <select id="edit_doctor_select" onchange="fetchAndPopulateDoctorContract(this.value)" style="font-weight:bold; font-size:0.95rem; width:100%; max-width:460px; background:#fff; border:2px solid #0284c7;">
           <option value="">-- اضغط هنا لاختيار الطبيب --</option>
         </select>
       </div>
-      <div style="display:flex; gap:8px; flex-wrap:wrap;">
-  <button type="button" class="submit-btn" style="background:#0284c7; padding:8px 16px; font-size:0.85rem;" onclick="resetContractFormForNewDoctor()">+ تسجيل طبيب جديد</button>
-  <button type="button" class="submit-btn" style="background:#dc2626; padding:8px 16px; font-size:0.85rem;" onclick="deleteSelectedDoctor()">حذف الطبيب المحدد</button>
-</div>
     </div>
 
     <div id="load-status-banner" style="display:none; padding:8px 12px; border-radius:6px; margin-bottom:12px; font-weight:bold; font-size:0.9rem;"></div>
@@ -509,13 +557,14 @@
         <div class="grid">
           <div class="form-group"><label>كود الطبيب:</label><input type="text" id="cd_code" placeholder="DOC-108" required></div>
           <div class="form-group"><label>الاسم الكامل:</label><input type="text" id="cd_name" placeholder="اسم الطبيب كاملاً" required></div>
-          <div class="form-group">
-  <label>القسم الطبي:</label>
-  <div style="display:flex; gap:6px;">
-    <select id="cd_dept" required style="flex:1;"></select>
-    <button type="button" class="dash-btn primary" style="white-space:nowrap; padding:6px 10px;" onclick="addNewDepartment()">+ تخصص</button>
-  </div>
-</div>
+          <div class="form-group" style="grid-column: span 2;">
+            <label>القسم الطبي / التخصص:</label>
+            <div style="display:flex; gap:6px; flex-wrap:wrap;">
+              <select id="cd_dept" required style="flex:1; min-width:200px;"></select>
+              <button type="button" class="dash-btn primary" style="white-space:nowrap; padding:6px 12px;" onclick="addNewDepartment()">+ تخصص جديد</button>
+              <button type="button" class="dash-btn danger" style="white-space:nowrap; padding:6px 12px;" onclick="deleteSelectedDepartment()">حذف تخصص</button>
+            </div>
+          </div>
           <div class="form-group">
             <label>الدرجة المهنية:</label>
             <select id="cd_tier">
@@ -852,6 +901,20 @@
 
     <div id="sheet-wrapper" style="display:none;">
       <div class="official-sheet">
+        <div class="report-letterhead">
+          <div class="lh-right">
+            <h2>مستشفى سيناء كلينك</h2>
+            <p>الإدارة المالية وحسابات أتعاب الأطباء</p>
+          </div>
+          <div class="lh-center">
+            <span class="lh-logo-badge">SINAI CLINIC HOSPITAL</span>
+          </div>
+          <div class="lh-left">
+            <div>شرم الشيخ - جنوب سيناء - مصر</div>
+            <div>تاريخ الاستخراج: <span id="sheet-print-date">-</span></div>
+          </div>
+        </div>
+
         <div class="sheet-title" id="out-header-title">كشف حساب أتعاب طبيب عن الفترة</div>
         <div class="sheet-meta">
           <div>اسم الطبيب: <span id="out-doc-name">-</span> (<span id="out-doc-tier">-</span>)</div>
@@ -888,9 +951,27 @@
           <div class="signature-slot">المدير الطبي<br><br>.....................</div>
           <div class="signature-slot">المدير العام<br><br>.....................</div>
         </div>
+        <div class="report-footer-note">
+          <span>مستند رسمي صادر من نظام إدارة أتعاب الأطباء - مستشفى سيناء كلينك</span>
+          <span>شرم الشيخ - جنوب سيناء</span>
+        </div>
       </div>
 
       <div class="official-sheet page-break" style="margin-top:30px;">
+        <div class="report-letterhead">
+          <div class="lh-right">
+            <h2>مستشفى سيناء كلينك</h2>
+            <p>ملحق مراجعة واعتماد الحالات والإجراءات</p>
+          </div>
+          <div class="lh-center">
+            <span class="lh-logo-badge">SINAI CLINIC HOSPITAL</span>
+          </div>
+          <div class="lh-left">
+            <div>شرم الشيخ - جنوب سيناء - مصر</div>
+            <div>تاريخ الاستخراج: <span id="annex-print-date">-</span></div>
+          </div>
+        </div>
+
         <div class="sheet-title">ملحق تفصيلي بالحالات الطبية والبدلات والاستقطاعات (مراجعة واعتماد)</div>
         <div class="sheet-meta">
           <div>الطبيب: <span id="annex-doc-name">-</span></div>
@@ -932,6 +1013,20 @@
     </div>
 
     <div class="official-sheet">
+      <div class="report-letterhead">
+        <div class="lh-right">
+          <h2>مستشفى سيناء كلينك</h2>
+          <p>الإدارة المالية - مسير صرف الأتعاب المجمع</p>
+        </div>
+        <div class="lh-center">
+          <span class="lh-logo-badge">SINAI CLINIC HOSPITAL</span>
+        </div>
+        <div class="lh-left">
+          <div>شرم الشيخ - جنوب سيناء - مصر</div>
+          <div>تاريخ الاستخراج: <span id="sum-print-date">-</span></div>
+        </div>
+      </div>
+
       <div class="sheet-title" id="sum-header-title">مسير أتعاب الأطباء المجمع - مستشفى سيناء كلينك</div>
       <table class="official-table">
         <thead>
@@ -961,6 +1056,10 @@
           </tr>
         </tfoot>
       </table>
+      <div class="report-footer-note">
+        <span>مستند رسمي صادر من نظام إدارة أتعاب الأطباء - مستشفى سيناء كلينك</span>
+        <span>شرم الشيخ - جنوب سيناء</span>
+      </div>
     </div>
   </div>
 </div>
@@ -979,6 +1078,43 @@
     const m = String(d.getMonth() + 1).padStart(2, '0');
     const day = String(d.getDate()).padStart(2, '0');
     return `${y}-${m}-${day}`;
+  }
+
+  function getDeptNameById(deptId) {
+    const d = departmentsList.find(dp => String(dp.id) === String(deptId));
+    return d ? d.name : '';
+  }
+
+  function formatDeptOption(dp) {
+    const codeVal = dp.dept_code || dp.code || '';
+    return `<option value="${dp.id}">${codeVal ? `[${codeVal}] ` : ''}${dp.name}</option>`;
+  }
+
+  function filterEditDoctorSelect() {
+    const query = (document.getElementById('search_doctor_input')?.value || '').trim().toLowerCase();
+    const selectEl = document.getElementById('edit_doctor_select');
+    if (!selectEl) return;
+
+    const currentVal = selectEl.value;
+    const filtered = !query
+      ? doctorsList
+      : doctorsList.filter(d => {
+          const dName = (d.full_name || '').toLowerCase();
+          const dCode = (d.doctor_code || '').toLowerCase();
+          const deptName = getDeptNameById(d.department_id).toLowerCase();
+          return dName.includes(query) || dCode.includes(query) || deptName.includes(query);
+        });
+
+    selectEl.innerHTML =
+      '<option value="">-- اضغط هنا لاختيار الطبيب --</option>' +
+      filtered.map(d => {
+        const deptName = getDeptNameById(d.department_id);
+        return `<option value="${d.id}">${d.full_name} (${d.doctor_code})${deptName ? ' - ' + deptName : ''}</option>`;
+      }).join('');
+
+    if (currentVal && filtered.some(d => String(d.id) === String(currentVal))) {
+      selectEl.value = currentVal;
+    }
   }
 
   function setDashboardPreset(preset) {
@@ -1112,26 +1248,140 @@
 
   async function loadDoctorsDropdown() {
     try {
-      const { data: docs } = await client.from('doctors').select('*').order('id', { ascending: false });
-      doctorsList = docs || [];
-      const opts = '<option value="">-- اختر الطبيب --</option>' + doctorsList.map(d => `<option value="${d.id}">${d.full_name} (${d.doctor_code})</option>`).join('');
-      ['edit_doctor_select', 'act_doctor', 'sheet_doctor', 'adj_doctor'].forEach(id => {
-        if (document.getElementById(id)) document.getElementById(id).innerHTML = opts;
-      });
+      const { data: depts } = await client.from('departments').select('*').order('id');
+      departmentsList = depts || [];
+      if (document.getElementById('cd_dept')) {
+        document.getElementById('cd_dept').innerHTML = departmentsList.map(formatDeptOption).join('');
+      }
     } catch(err) { console.error(err); }
 
     try {
-      const { data: depts } = await client.from('departments').select('*');
-      departmentsList = depts || [];
-      if (document.getElementById('cd_dept')) {
-        document.getElementById('cd_dept').innerHTML = departmentsList.map(dp => `<option value="${dp.id}">${dp.name}</option>`).join('');
-      }
+      const { data: docs } = await client.from('doctors').select('*').order('id', { ascending: false });
+      doctorsList = docs || [];
+      const opts = '<option value="">-- اختر الطبيب --</option>' + doctorsList.map(d => `<option value="${d.id}">${d.full_name} (${d.doctor_code})</option>`).join('');
+      ['act_doctor', 'sheet_doctor', 'adj_doctor'].forEach(id => {
+        if (document.getElementById(id)) document.getElementById(id).innerHTML = opts;
+      });
+      filterEditDoctorSelect();
     } catch(err) { console.error(err); }
+  }
+
+  async function addNewDepartment() {
+    const deptName = prompt('أدخل اسم التخصص أو القسم الطبي الجديد (مثال: أنف وأذن / جلدية / علاج طبيعي):');
+    if (!deptName || !deptName.trim()) return;
+    const cleanName = deptName.trim();
+
+    const exists = departmentsList.find(d => (d.name || '').trim() === cleanName);
+    if (exists) {
+      document.getElementById('cd_dept').value = String(exists.id);
+      alert(`التخصص "${cleanName}" موجود بالفعل وتم تحديده لك.`);
+      return;
+    }
+
+    const deptCodeInput = prompt('أدخل الرقم الكودي للتخصص (اختياري - مثال: SURG-01 أو 101):', '');
+    const cleanCode = (deptCodeInput || '').trim();
+
+    try {
+      let payload = { name: cleanName };
+      if (cleanCode) payload.dept_code = cleanCode;
+
+      let { data, error } = await client.from('departments').insert([payload]).select();
+      if (error && cleanCode) {
+        // في حالة عدم وجود عمود dept_code في Supabase يتم الحفظ بالاسم فقط
+        const retry = await client.from('departments').insert([{ name: cleanName }]).select();
+        data = retry.data;
+        error = retry.error;
+      }
+      if (error) throw error;
+
+      const newDept = data[0];
+      departmentsList.push(newDept);
+      const deptSelect = document.getElementById('cd_dept');
+      deptSelect.innerHTML = departmentsList.map(formatDeptOption).join('');
+      deptSelect.value = String(newDept.id);
+
+      alert(`تمت إضافة التخصص "${cleanName}"${cleanCode ? ' بكود ' + cleanCode : ''} بنجاح وتحديده في العقد.`);
+    } catch (err) {
+      alert('تعذر إضافة التخصص: ' + err.message);
+    }
+  }
+
+  async function deleteSelectedDepartment() {
+    const deptSelect = document.getElementById('cd_dept');
+    const deptId = deptSelect ? deptSelect.value : '';
+    if (!deptId) {
+      alert('يرجى اختيار التخصص المراد حذفه أولاً.');
+      return;
+    }
+
+    const dept = departmentsList.find(d => String(d.id) === String(deptId));
+    const deptName = dept ? dept.name : deptId;
+
+    const assignedDocs = doctorsList.filter(d => String(d.department_id) === String(deptId));
+    if (assignedDocs.length > 0) {
+      alert(`لا يمكن حذف التخصص "${deptName}" لأنه مرتبط حالياً بعدد (${assignedDocs.length}) طبيب.\nيرجى تعديل تخصص الأطباء المرتبطين به أولاً ثم إعادة المحاولة.`);
+      return;
+    }
+
+    if (!confirm(`هل أنت متأكد من حذف التخصص "${deptName}" نهائياً من النظام؟`)) return;
+
+    try {
+      const { error } = await client.from('departments').delete().eq('id', deptId);
+      if (error) throw error;
+
+      departmentsList = departmentsList.filter(d => String(d.id) !== String(deptId));
+      deptSelect.innerHTML = departmentsList.map(formatDeptOption).join('');
+      filterEditDoctorSelect();
+      alert(`تم حذف التخصص "${deptName}" بنجاح.`);
+    } catch (err) {
+      alert('تعذر حذف التخصص: ' + err.message);
+    }
+  }
+
+  async function deleteSelectedDoctor() {
+    const docId = document.getElementById('edit_doctor_select').value;
+    if (!docId) {
+      alert('يرجى اختيار الطبيب أولاً من قائمة "تعديل عقد طبيب مسجل".');
+      return;
+    }
+
+    const doc = doctorsList.find(d => String(d.id) === String(docId));
+    const docLabel = doc ? `${doc.full_name} (${doc.doctor_code})` : docId;
+
+    if (!confirm(`هل أنت متأكد من حذف الطبيب:\n${docLabel}\n\nسيتم حذف العقد والأسعار والحركات المرتبطة به نهائياً من النظام!`)) return;
+
+    try {
+      const childTables = [
+        'doctor_surgery_rates',
+        'doctor_procedure_rates',
+        'doctor_shifts',
+        'clinic_visits',
+        'surgical_procedures',
+        'doctor_adjustments'
+      ];
+      for (const tbl of childTables) {
+        await client.from(tbl).delete().eq('doctor_id', docId);
+      }
+
+      const { error } = await client.from('doctors').delete().eq('id', docId);
+      if (error) throw error;
+
+      resetContractFormForNewDoctor();
+      await loadDoctorsDropdown();
+      await loadDashboardSummary();
+
+      const msg = document.getElementById('contract-msg');
+      msg.innerText = `تم حذف الطبيب (${docLabel}) من المنظومة بنجاح.`;
+      msg.className = 'status-msg status-success';
+      msg.style.display = 'block';
+    } catch (err) {
+      alert('تعذر حذف الطبيب: ' + err.message);
+    }
   }
 
   async function loadDoctorContractRates(docId) {
     if (!docId) return;
-    activeDoctorContract = doctorsList.find(d => d.id == docId);
+    activeDoctorContract = doctorsList.find(d => String(d.id) === String(docId));
     const [surgRes, procRes] = await Promise.all([
       client.from('doctor_surgery_rates').select('*').eq('doctor_id', docId),
       client.from('doctor_procedure_rates').select('*').eq('doctor_id', docId)
@@ -1478,7 +1728,8 @@
     const fromDate = document.getElementById('sheet_from_date').value;
     const toDate = document.getElementById('sheet_to_date').value;
     if (!docId) { alert('يرجى اختيار الطبيب!'); return; }
-    const doc = doctorsList.find(d => d.id == docId);
+    const doc = doctorsList.find(d => String(d.id) === String(docId));
+    const printNow = new Date().toLocaleString('ar-EG');
 
     const [shiftsRes, surgRes, clinicRes, adjRes] = await Promise.all([
       client.from('doctor_shifts').select('*').eq('doctor_id', docId),
@@ -1500,12 +1751,13 @@
     const clinics = (clinicRes.data || []).filter(c => filterByDate(c, 'visit_date'));
     const adjs = (adjRes.data || []).filter(a => filterByDate(a, 'entry_date'));
 
+    document.getElementById('sheet-print-date').innerText = printNow;
+    document.getElementById('annex-print-date').innerText = printNow;
     document.getElementById('out-header-title').innerText = `كشف حساب أتعاب طبيب عن الفترة من (${fromDate || 'البداية'}) إلى (${toDate || 'الآن'})`;
     document.getElementById('out-doc-name').innerText = doc.full_name;
     document.getElementById('out-doc-tier').innerText = doc.professional_tier || 'أخصائي';
     document.getElementById('out-doc-bank').innerText = doc.bank_name || 'نقدي بخزينة المستشفى';
-    const deptObj = departmentsList.find(dp => dp.id == doc.department_id);
-    document.getElementById('out-doc-dept').innerText = deptObj ? deptObj.name : '-';
+    document.getElementById('out-doc-dept').innerText = getDeptNameById(doc.department_id) || '-';
 
     let totalShiftDays = 0, totalShiftAmount = 0, shiftDatesList = [];
     shifts.forEach(s => {
@@ -1595,6 +1847,7 @@
   async function generateManagementSummary() {
     const fromDate = document.getElementById('sum_from_date').value;
     const toDate = document.getElementById('sum_to_date').value;
+    document.getElementById('sum-print-date').innerText = new Date().toLocaleString('ar-EG');
     document.getElementById('sum-header-title').innerText = `مسير أتعاب الأطباء المجمع عن الفترة من (${fromDate || 'البداية'}) إلى (${toDate || 'الآن'})`;
 
     const [shiftsRes, surgRes, clinicRes, adjRes] = await Promise.all([
@@ -1621,10 +1874,10 @@
     latestSummaryData = [];
 
     const summaryRows = doctorsList.map(doc => {
-      const docShifts = shifts.filter(s => s.doctor_id == doc.id);
-      const docSurg = surgs.filter(s => s.doctor_id == doc.id);
-      const docClinic = clinics.filter(c => c.doctor_id == doc.id);
-      const docAdj = adjs.filter(a => a.doctor_id == doc.id);
+      const docShifts = shifts.filter(s => String(s.doctor_id) === String(doc.id));
+      const docSurg = surgs.filter(s => String(s.doctor_id) === String(doc.id));
+      const docClinic = clinics.filter(c => String(c.doctor_id) === String(doc.id));
+      const docAdj = adjs.filter(a => String(a.doctor_id) === String(doc.id));
 
       let shiftDays = 0, shiftTotal = 0;
       docShifts.forEach(s => { shiftDays += parseFloat(s.days_count || 1); shiftTotal += parseFloat(s.shift_calculated_amount || 0); });
@@ -1696,7 +1949,7 @@
   async function fetchAndPopulateDoctorContract(docId) {
     const banner = document.getElementById('load-status-banner');
     if (!docId) { resetContractFormForNewDoctor(); banner.style.display = 'none'; return; }
-    const doc = doctorsList.find(d => d.id == docId);
+    const doc = doctorsList.find(d => String(d.id) === String(docId));
     if (!doc) return;
 
     banner.innerText = `جاري استدعاء بنود التعاقد لـ: ${doc.full_name}...`;
@@ -1708,7 +1961,12 @@
 
     document.getElementById('cd_code').value = doc.doctor_code || '';
     document.getElementById('cd_name').value = doc.full_name || '';
-    if (doc.department_id) document.getElementById('cd_dept').value = doc.department_id;
+
+    const deptEl = document.getElementById('cd_dept');
+    if (doc.department_id !== null && doc.department_id !== undefined) {
+      deptEl.value = String(doc.department_id);
+    }
+
     document.getElementById('cd_tier').value = doc.professional_tier || 'SPECIALIST';
     document.getElementById('cd_role').value = doc.role_in_theatre || 'SURGEON';
     document.getElementById('cd_bank').value = doc.bank_name || '';
@@ -1817,10 +2075,11 @@
 
     try {
       const editDocId = document.getElementById('editing_doc_id').value;
+      const selectedDeptVal = document.getElementById('cd_dept').value;
       const docPayload = {
         doctor_code: document.getElementById('cd_code').value,
         full_name: document.getElementById('cd_name').value,
-        department_id: parseInt(document.getElementById('cd_dept').value) || null,
+        department_id: selectedDeptVal ? parseInt(selectedDeptVal, 10) : null,
         professional_tier: document.getElementById('cd_tier').value,
         role_in_theatre: document.getElementById('cd_role').value,
         shift_basis: document.getElementById('cd_shift_basis').value,
@@ -1834,7 +2093,7 @@
         bank_name: document.getElementById('cd_bank').value
       };
 
-      let docId = editDocId ? parseInt(editDocId) : null;
+      let docId = editDocId ? parseInt(editDocId, 10) : null;
       if (docId) {
         const { error: updErr } = await client.from('doctors').update(docPayload).eq('id', docId);
         if (updErr) throw updErr;
@@ -1889,10 +2148,13 @@
 
       if (procs.length > 0) await client.from('doctor_procedure_rates').insert(procs);
 
-      msg.innerText = editDocId ? 'تم تحديث واعتماد عقد ولائحة الطبيب بنجاح!' : 'تم حفظ عقد الطبيب الجديد بنجاح!';
+      const savedDeptName = getDeptNameById(docPayload.department_id) || 'غير محدد';
+      msg.innerText = editDocId
+        ? `تم تحديث واعتماد عقد الطبيب بنجاح! (التخصص: ${savedDeptName})`
+        : `تم حفظ عقد الطبيب الجديد بنجاح! (التخصص: ${savedDeptName})`;
       msg.className = 'status-msg status-success'; msg.style.display = 'block';
       await loadDoctorsDropdown();
-      document.getElementById('edit_doctor_select').value = docId;
+      document.getElementById('edit_doctor_select').value = String(docId);
       await loadDashboardSummary();
     } catch(err) {
       msg.innerText = 'خطأ: ' + err.message; msg.className = 'status-msg status-error'; msg.style.display = 'block';
@@ -1953,79 +2215,6 @@
     if (document.getElementById('sum_from_date')) document.getElementById('sum_from_date').value = monthStart;
     if (document.getElementById('sum_to_date')) document.getElementById('sum_to_date').value = today;
   };
-  // إضافة تخصص / قسم طبي جديد مباشرة إلى Supabase
-  async function addNewDepartment() {
-    const deptName = prompt('أدخل اسم التخصص أو القسم الطبي الجديد (مثال: أنف وأذن / جلدية / علاج طبيعي):');
-    if (!deptName || !deptName.trim()) return;
-    const cleanName = deptName.trim();
-
-    const exists = departmentsList.find(d => (d.name || '').trim() === cleanName);
-    if (exists) {
-      document.getElementById('cd_dept').value = exists.id;
-      alert(`التخصص "${cleanName}" موجود بالفعل وتم تحديده لك.`);
-      return;
-    }
-
-    try {
-      const { data, error } = await client.from('departments').insert([{ name: cleanName }]).select();
-      if (error) throw error;
-
-      const newDept = data[0];
-      departmentsList.push(newDept);
-      const deptSelect = document.getElementById('cd_dept');
-      deptSelect.innerHTML = departmentsList.map(dp => `<option value="${dp.id}">${dp.name}</option>`).join('');
-      deptSelect.value = newDept.id;
-
-      alert(`تمت إضافة التخصص "${cleanName}" بنجاح وتحديده في العقد.`);
-    } catch (err) {
-      alert('تعذر إضافة التخصص: ' + err.message);
-    }
-  }
-
-  // حذف طبيب بالكامل مع كافة السجلات المرتبطة به
-  async function deleteSelectedDoctor() {
-    const docId = document.getElementById('edit_doctor_select').value;
-    if (!docId) {
-      alert('يرجى اختيار الطبيب أولاً من قائمة "تعديل عقد طبيب مسجل مسبقاً".');
-      return;
-    }
-
-    const doc = doctorsList.find(d => d.id == docId);
-    const docLabel = doc ? `${doc.full_name} (${doc.doctor_code})` : docId;
-
-    const ok1 = confirm(`هل أنت متأكد من حذف الطبيب:\n${docLabel}\n\nسيتم حذف العقد والأسعار والحركات المرتبطة به نهائياً من النظام!`);
-    if (!ok1) return;
-
-    try {
-      // حذف الجداول الفرعية أولاً لتفادي خطأ القيود المرجعية (Foreign Key)
-      const childTables = [
-        'doctor_surgery_rates',
-        'doctor_procedure_rates',
-        'doctor_shifts',
-        'clinic_visits',
-        'surgical_procedures',
-        'doctor_adjustments'
-      ];
-      for (const tbl of childTables) {
-        await client.from(tbl).delete().eq('doctor_id', docId);
-      }
-
-      const { error } = await client.from('doctors').delete().eq('id', docId);
-      if (error) throw error;
-
-      resetContractFormForNewDoctor();
-      await loadDoctorsDropdown();
-      await loadDashboardSummary();
-
-      const msg = document.getElementById('contract-msg');
-      msg.innerText = `تم حذف الطبيب (${docLabel}) من المنظومة بنجاح.`;
-      msg.className = 'status-msg status-success';
-      msg.style.display = 'block';
-    } catch (err) {
-      alert('تعذر حذف التخصص: ' + err.message);
-    }
-  }
 </script>
 </body>
 </html>
-
